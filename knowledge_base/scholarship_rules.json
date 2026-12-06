@@ -1,0 +1,74 @@
+[
+  {
+    "rule_id": "RULE-SCOPE-01",
+    "title": "Pre-Submission Verification Scope & Authenticity Boundary",
+    "scheme": "All Schemes",
+    "category": "Platform Policy",
+    "content": "FormGuard AI performs pre-submission verification of document completeness, allowed file formats, file size caps, mandatory extracted fields, and cross-document consistency between form entries and uploaded documents. FormGuard AI never verifies legal document authenticity or certifies that any document is genuine.",
+    "keywords": ["authenticity", "genuine", "legal", "scope", "disclaimer", "verify"]
+  },
+  {
+    "rule_id": "RULE-DOC-FORM-01",
+    "title": "Application Form Format and Required Fields",
+    "scheme": "State Merit Scholarship 2026",
+    "category": "Application Form",
+    "content": "The Application Form must be uploaded as a readable PDF (maximum 5 MB). It must show the applicant's full legal name and application date matching the online entry.",
+    "keywords": ["application form", "pdf", "applicant_name", "application_date", "format"]
+  },
+  {
+    "rule_id": "RULE-DOC-INC-01",
+    "title": "Income Certificate Requirements and Date Consistency",
+    "scheme": "State Merit Scholarship 2026",
+    "category": "Income Certificate",
+    "content": "An Income Certificate issued by a competent revenue authority is mandatory. Allowed formats are PDF, JPG, JPEG, or PNG up to 5 MB. It must display the applicant name, certificate number, issue date, and annual family income. If the certificate issue date entered on the form differs from the OCR-extracted date, FormGuard AI flags DATE_MISMATCH for manual review.",
+    "keywords": ["income certificate", "issue_date", "certificate_number", "annual_income", "date_mismatch"]
+  },
+  {
+    "rule_id": "RULE-DOC-MARK-01",
+    "title": "Marksheet Requirement and Missing Document Error",
+    "scheme": "State Merit Scholarship 2026",
+    "category": "Marksheet",
+    "content": "The qualifying examination Marksheet is mandatory (PDF, JPG, JPEG, or PNG up to 5 MB) and must clearly display the applicant name, roll number, and issue date. If the marksheet is not uploaded, FormGuard AI raises ERROR 'Missing required document: Marksheet'.",
+    "keywords": ["marksheet", "missing required document", "roll_number", "issue_date", "error"]
+  },
+  {
+    "rule_id": "RULE-DOC-PHOTO-01",
+    "title": "Passport Photograph Format and Size Limits",
+    "scheme": "State Merit Scholarship 2026",
+    "category": "Passport Photograph",
+    "content": "A recent passport-size photograph is mandatory in JPG, JPEG, or PNG format (maximum 2 MB). PDF files are not accepted for the photograph slot.",
+    "keywords": ["photograph", "photo", "jpg", "png", "2 mb", "format"]
+  },
+  {
+    "rule_id": "RULE-NAME-01",
+    "title": "Cross-Document Name Consistency Guidelines",
+    "scheme": "All Schemes",
+    "category": "Consistency",
+    "content": "The applicant's full name entered on the application form must match the name printed on supporting documents such as the Income Certificate and Marksheet. Spelling discrepancies or missing middle/last names trigger NAME_MISMATCH with expected and observed values shown side by side.",
+    "keywords": ["name mismatch", "spelling", "applicant_name", "cross-document", "consistency"]
+  },
+  {
+    "rule_id": "RULE-DATE-01",
+    "title": "Date Sanity and Certificate Date Discrepancies",
+    "scheme": "All Schemes",
+    "category": "Date Consistency",
+    "content": "Certificate issue dates cannot precede the applicant's date of birth and should not be in the future. When an OCR-extracted certificate issue date differs from the form entry, FormGuard AI flags WARNING so the applicant can inspect both dates and fix any typo before submission.",
+    "keywords": ["date", "dob", "birth", "future", "date_mismatch", "certificate date"]
+  },
+  {
+    "rule_id": "RULE-OCR-01",
+    "title": "Uncertain OCR Policy and Manual Correction",
+    "scheme": "All Schemes",
+    "category": "OCR Guidance",
+    "content": "FormGuard AI never automatically rejects an application due to uncertain or unreadable OCR output (confidence below 70% or unavailable OCR engine). Instead, it assigns a WARNING status and directs the applicant to the OCR Review & Manual Correction screen to verify or edit the extracted fields.",
+    "keywords": ["ocr", "confidence", "uncertain", "manual review", "unreadable", "warning"]
+  },
+  {
+    "rule_id": "RULE-FAQ-01",
+    "title": "FAQ: Why was my uploaded file rejected before OCR?",
+    "scheme": "All Schemes",
+    "category": "FAQ",
+    "content": "FormGuard AI inspects magic-byte signatures inside every uploaded file (PDF, JPEG, PNG) and enforces the admin-configured maximum file size. Renaming a text or Word file to .pdf will be rejected to protect upload security.",
+    "keywords": ["rejected", "magic", "mime", "spoofed", "invalid format", "upload failed", "size"]
+  }
+]

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Access Denied{% endblock %}
+
+{% block content %}
+<div class="card card-fg p-5 text-center">
+    <h1 class="display-5 fw-bold text-danger">403 — Access Denied</h1>
+    <p class="lead text-muted">You do not have permission to access this resource.</p>
+    <div>
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-fg-primary">Return to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

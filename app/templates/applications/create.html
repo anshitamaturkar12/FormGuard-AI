@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}New Application{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-fg p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="fw-bold text-primary mb-1"><i class="bi bi-file-earmark-plus me-2"></i>New Pre-Submission Application</h3>
+                    <p class="text-muted mb-0">Enter your application form details accurately. FormGuard AI will compare these values against your documents.</p>
+                </div>
+                <a href="{{ url_for('main.applicant_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+            </div>
+
+            <form method="POST" action="{{ url_for('applications.create_application') }}" data-loading="true" data-loading-text="Creating application...">
+                <div class="mb-3">
+                    <label for="scheme_name" class="form-label fw-semibold">Scholarship / E-Governance Scheme <span class="text-danger">*</span></label>
+                    <select class="form-select" id="scheme_name" name="scheme_name" required>
+                        {% for scheme in schemes %}
+                            <option value="{{ scheme }}" {% if form_data.get('scheme_name') == scheme %}selected{% endif %}>{{ scheme }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="applicant_name_entered" class="form-label fw-semibold">Full Name (As on Documents) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="applicant_name_entered" name="applicant_name_entered" value="{{ form_data.get('applicant_name_entered', '') }}" required placeholder="e.g., Aarav Sharma">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="applicant_dob_entered" class="form-label fw-semibold">Date of Birth</label>
+                        <input type="date" class="form-control" id="applicant_dob_entered" name="applicant_dob_entered" value="{{ form_data.get('applicant_dob_entered', '') }}">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="declared_income" class="form-label fw-semibold">Declared Annual Family Income (INR)</label>
+                        <input type="number" step="0.01" min="0" class="form-control" id="declared_income" name="declared_income" value="{{ form_data.get('declared_income', '') }}" placeholder="e.g., 180000">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="certificate_date_entered" class="form-label fw-semibold">Income / Supporting Certificate Issue Date</label>
+                        <input type="date" class="form-control" id="certificate_date_entered" name="certificate_date_entered" value="{{ form_data.get('certificate_date_entered', '') }}">
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="notes" class="form-label fw-semibold">Applicant Notes (Optional)</label>
+                    <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="Optional remarks for your reference...">{{ form_data.get('notes', '') }}</textarea>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('main.applicant_dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-fg-primary px-4">Create &amp; Proceed to Document Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Correction Checklist — {{ application.reference_code }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold text-primary mb-1"><i class="bi bi-list-check me-2"></i>Pre-Submission Correction Checklist</h2>
+        <p class="text-muted mb-0">Application <strong>{{ application.reference_code }}</strong> — Resolve errors and review warnings before official submission.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('applications.upload_documents', app_id=application.id) }}" class="btn btn-outline-primary btn-sm">Upload Documents</a>
+        <a href="{{ url_for('applications.edit_application', app_id=application.id) }}" class="btn btn-outline-secondary btn-sm">Edit Form</a>
+        <a href="{{ url_for('applications.validation_results', app_id=application.id) }}" class="btn btn-outline-dark btn-sm">Full Results</a>
+        <a href="{{ url_for('applications.view_report', app_id=application.id) }}" class="btn btn-outline-primary btn-sm">Report</a>
+    </div>
+</div>
+
+{% if not has_run_validation %}
+    <div class="card card-fg p-4">
+        <div class="empty-state">
+            <i class="bi bi-play-btn fs-1 text-primary d-block mb-2"></i>
+            <h5 class="fw-bold">Checklist Pending First Validation Run</h5>
+            <p class="text-muted mb-3">Run pre-submission verification to generate a personalized correction checklist.</p>
+            <form method="POST" action="{{ url_for('applications.run_validation', app_id=application.id) }}" data-loading="true" data-loading-text="Checking...">
+                <button type="submit" class="btn btn-fg-primary">Run Pre-Submission Check</button>
+            </form>
+        </div>
+    </div>
+{% elif action_items %}
+    <div class="card card-fg p-4 mb-4">
+        <h5 class="fw-bold text-danger mb-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>Items Requiring Action or Manual Review ({{ action_items|length }})</h5>
+        <div class="list-group">
+            {% for item in action_items %}
+            <div class="list-group-item py-3">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge status-badge-{{ item.severity }}">{{ item.severity }}</span>
+                            <strong>{{ item.message }}</strong>
+                        </div>
+                        <p class="small text-muted mb-2">{{ item.guidance }}</p>
+                        <div class="small bg-light border rounded p-2 d-inline-block">
+                            <strong>Expected:</strong> {{ item.expected_value or '—' }} &nbsp;|&nbsp;
+                            <strong>Observed:</strong> {{ item.actual_value or '—' }}
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% if item.fix_target == 'ocr_review' and item.uploaded_document_id %}
+                            <a href="{{ url_for('applications.review_document_ocr', doc_id=item.uploaded_document_id) }}" class="btn btn-sm btn-outline-success">Review OCR</a>
+                        {% elif item.fix_target == 'form' %}
+                            <a href="{{ url_for('applications.edit_application', app_id=application.id) }}" class="btn btn-sm btn-outline-primary">Edit Form</a>
+                            {% if item.uploaded_document_id %}
+                                <a href="{{ url_for('applications.review_document_ocr', doc_id=item.uploaded_document_id) }}" class="btn btn-sm btn-outline-secondary">Review OCR</a>
+                            {% endif %}
+                        {% else %}
+                            <a href="{{ url_for('applications.upload_documents', app_id=application.id) }}" class="btn btn-sm btn-fg-primary">Fix Document</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+{% else %}
+    <div class="card card-fg p-5 text-center mb-4">
+        <i class="bi bi-patch-check-fill fs-1 text-success d-block mb-2"></i>
+        <h4 class="fw-bold text-success">PASS — No Errors or Warnings Found!</h4>
+        <p class="text-muted mb-3">All mandatory documents and cross-document checks passed. You may download or print your verification report.</p>
+        <div class="d-flex justify-content-center gap-2">
+            <a href="{{ url_for('applications.view_report', app_id=application.id) }}" class="btn btn-success">View Printable Report</a>
+            <a href="{{ url_for('applications.download_report_json', app_id=application.id) }}" class="btn btn-outline-success">Download JSON Report</a>
+        </div>
+    </div>
+{% endif %}
+
+{% if passed_items %}
+<div class="card card-fg p-4">
+    <h6 class="fw-bold text-success mb-3"><i class="bi bi-check-circle-fill me-2"></i>Completed Checks ({{ passed_items|length }})</h6>
+    <ul class="list-group list-group-flush">
+        {% for item in passed_items %}
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+            <span>{{ item.message }}</span>
+            <span class="badge status-badge-PASS">PASS</span>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,51 @@
+name: FormGuard AI CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    name: Automated Test Suite (Python 3.13)
+    runs-on: ubuntu-latest
+
+    env:
+      APP_ENV: testing
+      SECRET_KEY: ci-ephemeral-test-secret-key
+      TEST_DATABASE_URL: sqlite:///:memory:
+      MCP_API_TOKEN: ci-ephemeral-mcp-token
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install system Tesseract OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate synthetic test fixtures
+        run: python scripts/generate_sample_docs.py
+
+      - name: Run pytest suite
+        run: python -m pytest -v --junitxml=test-results.xml
+
+      - name: Upload JUnit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-results
+          path: test-results.xml

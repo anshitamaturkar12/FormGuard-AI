@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}File Too Large{% endblock %}
+
+{% block content %}
+<div class="card card-fg p-5 text-center">
+    <h1 class="display-6 fw-bold text-danger">413 — Upload Exceeds Maximum Size</h1>
+    <p class="lead text-muted">The uploaded request exceeds the configured maximum payload limit (5 MB default). Please compress or split your files and try again.</p>
+    <div>
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-fg-primary">Return to Dashboard</a>
+    </div>
+</div>
+{% endblock %}

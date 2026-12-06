@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Checklist &amp; Document Requirements{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold text-primary mb-1"><i class="bi bi-sliders me-2"></i>Document Checklist Configuration</h2>
+        <p class="text-muted mb-0">Configure document types, mandatory/optional rules, allowed formats, size caps, and required fields per scheme.</p>
+    </div>
+    <a href="{{ url_for('main.admin_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card card-fg p-4 h-100">
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-tags me-2"></i>Add Document Type</h5>
+            <form method="POST" action="{{ url_for('admin.create_document_type') }}" data-loading="true" data-loading-text="Saving...">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="docCode">Unique Code</label>
+                    <input type="text" class="form-control form-control-sm" id="docCode" name="code" required placeholder="e.g., caste_certificate">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="docName">Display Name</label>
+                    <input type="text" class="form-control form-control-sm" id="docName" name="name" required placeholder="e.g., Caste Certificate">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="docDesc">Description</label>
+                    <input type="text" class="form-control form-control-sm" id="docDesc" name="description" placeholder="Short explanation for applicants">
+                </div>
+                <button type="submit" class="btn btn-outline-primary btn-sm w-100">Create Document Type</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card card-fg p-4 h-100">
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-plus-square me-2"></i>Add Scheme Document Requirement</h5>
+            <form method="POST" action="{{ url_for('admin.manage_requirements') }}" data-loading="true" data-loading-text="Adding rule...">
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold" for="schemeName">Scheme Name</label>
+                        <input type="text" class="form-control form-control-sm" id="schemeName" name="scheme_name" value="State Merit Scholarship 2026" required>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold" for="docTypeId">Document Type</label>
+                        <select class="form-select form-select-sm" id="docTypeId" name="document_type_id" required>
+                            {% for dt in doc_types %}
+                                <option value="{{ dt.id }}">{{ dt.name }} ({{ dt.code }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label small fw-semibold" for="allowedFormats">Allowed Formats (CSV)</label>
+                        <input type="text" class="form-control form-control-sm" id="allowedFormats" name="allowed_formats" value="pdf,jpg,jpeg,png" required>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label small fw-semibold" for="maxSizeMb">Max Size (MB)</label>
+                        <input type="number" class="form-control form-control-sm" id="maxSizeMb" name="max_size_mb" value="5" min="1" max="25" required>
+                    </div>
+                    <div class="col-md-3 mb-2 d-flex align-items-end">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isMandatory" name="is_mandatory" checked>
+                            <label class="form-check-label small fw-semibold" for="isMandatory">Mandatory</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="reqFields">Required OCR Fields (comma-separated)</label>
+                    <input type="text" class="form-control form-control-sm" id="reqFields" name="required_fields" placeholder="applicant_name, issue_date, certificate_number">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="guidanceText">Applicant Guidance</label>
+                    <input type="text" class="form-control form-control-sm" id="guidanceText" name="guidance_text" placeholder="Guidance shown in checklist and AI assistant">
+                </div>
+                <button type="submit" class="btn btn-fg-primary btn-sm w-100">Add Checklist Requirement</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card card-fg p-4">
+    <h5 class="fw-bold text-primary mb-3"><i class="bi bi-list-ul me-2"></i>Configured Requirements ({{ requirements|length }})</h5>
+    {% if requirements %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Scheme &amp; Document</th>
+                        <th>Rule Settings (Inline Edit)</th>
+                        <th class="text-end">Delete</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in requirements %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold">{{ req.document_type.name }}</div>
+                            <small class="text-muted d-block">{{ req.scheme_name }}</small>
+                            {% if req.is_mandatory %}
+                                <span class="badge bg-danger-subtle text-danger">Mandatory</span>
+                            {% else %}
+                                <span class="badge bg-info-subtle text-info">Optional</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin.edit_requirement', req_id=req.id) }}" class="row g-2 align-items-center">
+                                <div class="col-md-3">
+                                    <input type="text" class="form-control form-control-sm" name="allowed_formats" value="{{ req.allowed_formats }}" title="Allowed formats">
+                                </div>
+                                <div class="col-md-2">
+                                    <input type="number" class="form-control form-control-sm" name="max_size_mb" value="{{ req.max_size_mb }}" min="1" max="25" title="Max MB">
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="text" class="form-control form-control-sm" name="required_fields" value="{{ req.required_fields_json }}" title="Required fields">
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="is_mandatory" id="mand_{{ req.id }}" {% if req.is_mandatory %}checked{% endif %}>
+                                        <label class="form-check-label small" for="mand_{{ req.id }}">Required</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <input type="hidden" name="guidance_text" value="{{ req.guidance_text or '' }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary w-100">Save</button>
+                                </div>
+                            </form>
+                        </td>
+                        <td class="text-end">
+                            <form method="POST" action="{{ url_for('admin.delete_requirement', req_id=req.id) }}" onsubmit="return confirm('Delete this checklist requirement?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p class="text-muted mb-0">No checklist requirements configured yet. Add one above.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

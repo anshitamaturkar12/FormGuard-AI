@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card card-fg p-4">
+            <h3 class="fw-bold text-primary mb-1"><i class="bi bi-box-arrow-in-right me-2"></i>Sign In</h3>
+            <p class="text-muted mb-4">Access your FormGuard AI applicant or administrator workspace.</p>
+
+            <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" data-loading="true" data-loading-text="Signing in...">
+                <div class="mb-3">
+                    <label for="email" class="form-label fw-semibold">Email Address</label>
+                    <input type="email" class="form-control" id="email" name="email" value="{{ email or '' }}" required placeholder="name@example.com">
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label fw-semibold">Password</label>
+                    <input type="password" class="form-control" id="password" name="password" required placeholder="Enter your password">
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="remember" name="remember">
+                    <label class="form-check-label" for="remember">Keep me signed in</label>
+                </div>
+                <button type="submit" class="btn btn-fg-primary w-100 py-2">Sign In</button>
+            </form>
+
+            <hr class="my-4">
+            <p class="small text-muted mb-2">
+                New applicant? <a href="{{ url_for('auth.register') }}" class="fw-semibold">Register here</a>.
+            </p>
+            <div class="bg-light rounded p-2 small text-muted">
+                <strong>Seeded Demo Accounts (local testing):</strong><br>
+                Applicant: <code>applicant@formguard.local</code> / <code>Applicant@12345</code><br>
+                Admin: <code>admin@formguard.local</code> / <code>Admin@12345</code>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

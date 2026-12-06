@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "formguard-ai": {
+      "command": "C:\\Users\\HP\\Desktop\\FormGuard-AI\\venv\\Scripts\\python.exe",
+      "args": ["-m", "mcp_server.server"],
+      "cwd": "C:\\Users\\HP\\Desktop\\FormGuard-AI",
+      "env": {
+        "MCP_API_TOKEN": "replace-with-mcp-shared-token",
+        "APP_ENV": "development"
+      },
+      "description": "FormGuard AI permission-checked MCP server for pre-submission document checklists and validation."
+    }
+  }
+}

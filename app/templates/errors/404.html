@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Not Found{% endblock %}
+
+{% block content %}
+<div class="card card-fg p-5 text-center">
+    <h1 class="display-5 fw-bold text-primary">404 — Page Not Found</h1>
+    <p class="lead text-muted">The requested page or resource could not be located.</p>
+    <div>
+        <a href="{{ url_for('main.index') }}" class="btn btn-fg-primary">Go Home</a>
+    </div>
+</div>
+{% endblock %}

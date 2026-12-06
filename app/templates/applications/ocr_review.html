@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}OCR Review — {{ doc.original_filename }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold text-primary mb-1"><i class="bi bi-eye-fill me-2"></i>OCR Extraction &amp; Manual Review</h2>
+        <p class="text-muted mb-0">
+            Application <strong>{{ application.reference_code }}</strong> | Document: <strong>{{ doc.document_type.name }}</strong> ({{ doc.original_filename }})
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('applications.download_document', doc_id=doc.id) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-file-earmark-arrow-down me-1"></i>View File
+        </a>
+        <form method="POST" action="{{ url_for('applications.run_document_ocr', doc_id=doc.id) }}" class="d-inline" data-loading="true" data-loading-text="Extracting...">
+            <button type="submit" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-arrow-clockwise me-1"></i>Re-Run OCR
+            </button>
+        </form>
+        <a href="{{ url_for('applications.upload_documents', app_id=application.id) }}" class="btn btn-outline-dark btn-sm">Back to Uploads</a>
+        <form method="POST" action="{{ url_for('applications.run_validation', app_id=application.id) }}" class="d-inline" data-loading="true" data-loading-text="Validating...">
+            <button type="submit" class="btn btn-success btn-sm fw-semibold">Validate Application</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card card-fg p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-primary mb-0">Extracted Fields &amp; Manual Correction</h5>
+                {% if doc.ocr_status == 'completed' %}
+                    <span class="badge status-badge-PASS">OCR: Completed</span>
+                {% elif doc.ocr_status == 'unavailable' %}
+                    <span class="badge status-badge-WARNING">OCR: Binary Unavailable (Manual Entry)</span>
+                {% else %}
+                    <span class="badge status-badge-WARNING">OCR: {{ doc.ocr_status|title }}</span>
+                {% endif %}
+            </div>
+
+            <p class="small text-muted">
+                Review the extracted values below. If OCR missed a field or misread a character due to scan quality, correct it manually and save. FormGuard AI never auto-rejects an application solely on uncertain OCR.
+            </p>
+
+            <form method="POST" action="{{ url_for('applications.review_document_ocr', doc_id=doc.id) }}" data-loading="true" data-loading-text="Saving corrections...">
+                {% if fields %}
+                    <div class="d-flex flex-column gap-3 mb-4">
+                        {% for field in fields %}
+                        {% set pct = (field.confidence_score * 100)|round|int %}
+                        <div class="upload-slot-card">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="fw-bold mb-0" for="field_{{ field.id }}">
+                                    {{ field.field_name.replace('_', ' ')|title }}
+                                </label>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if field.is_manually_corrected %}
+                                        <span class="badge bg-primary-subtle text-primary">Manually Verified</span>
+                                    {% endif %}
+                                    {% if pct >= 80 %}
+                                        <span class="badge status-badge-PASS">{{ pct }}% Confidence</span>
+                                    {% elif pct >= 50 %}
+                                        <span class="badge status-badge-WARNING">{{ pct }}% Confidence</span>
+                                    {% else %}
+                                        <span class="badge status-badge-ERROR">{{ pct }}% Confidence</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <input
+                                type="text"
+                                class="form-control form-control-sm mt-2"
+                                id="field_{{ field.id }}"
+                                name="field_{{ field.id }}"
+                                value="{{ field.field_value or '' }}"
+                                placeholder="Enter {{ field.field_name.replace('_', ' ') }} manually if blank..."
+                            >
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state mb-4">
+                        <p class="text-muted small mb-0">No configured fields were extracted automatically. You can add a field manually below.</p>
+                    </div>
+                {% endif %}
+
+                <div class="border-top pt-3 mb-3">
+                    <h6 class="fw-bold text-secondary mb-2">Add / Override Additional Field (Optional)</h6>
+                    <div class="row g-2">
+                        <div class="col-md-5">
+                            <input type="text" class="form-control form-control-sm" name="new_field_name" placeholder="Field name (e.g., certificate_number)">
+                        </div>
+                        <div class="col-md-7">
+                            <input type="text" class="form-control form-control-sm" name="new_field_value" placeholder="Field value">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-fg-primary w-100 py-2">
+                    <i class="bi bi-save me-1"></i>Save Reviewed / Corrected Fields
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-fg p-4 h-100">
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-file-text me-2"></i>Raw Extracted Text</h5>
+            {% if doc.ocr_raw_text %}
+                <pre class="bg-light border rounded p-3 small mb-0" style="white-space: pre-wrap; max-height: 440px; overflow-y: auto;">{{ doc.ocr_raw_text }}</pre>
+            {% else %}
+                <div class="empty-state">
+                    <p class="text-muted small mb-0">No raw text available for this document yet.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

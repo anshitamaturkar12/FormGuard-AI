@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold text-primary mb-1">Administrator Dashboard</h2>
+        <p class="text-muted mb-0">Monitor applications, configure scheme document requirements, and review audit logs.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin.manage_requirements') }}" class="btn btn-fg-primary btn-sm">
+            <i class="bi bi-sliders me-1"></i>Manage Checklist Rules
+        </a>
+        <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-dark btn-sm">
+            <i class="bi bi-journal-text me-1"></i>Full Audit Logs
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card card-fg kpi-card p-3">
+            <small class="text-muted">Total Users</small>
+            <h3 class="fw-bold text-primary mb-0">{{ stats.total_users }}</h3>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-fg kpi-card p-3">
+            <small class="text-muted">Total Applications</small>
+            <h3 class="fw-bold text-primary mb-0">{{ stats.total_applications }}</h3>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-fg kpi-card p-3">
+            <small class="text-muted">Checklist Rules</small>
+            <h3 class="fw-bold text-primary mb-0">{{ stats.requirements }}</h3>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-fg kpi-card p-3">
+            <small class="text-muted">Flagged (Warn/Err)</small>
+            <h3 class="fw-bold text-danger mb-0">{{ stats.error_apps }}</h3>
+        </div>
+    </div>
+</div>
+
+<div class="card card-fg p-4 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+        <h5 class="fw-bold text-primary mb-0"><i class="bi bi-files me-2"></i>All Applications</h5>
+        <form method="GET" action="{{ url_for('main.admin_dashboard') }}" class="d-flex flex-wrap gap-2">
+            <input type="text" class="form-control form-control-sm" name="q" value="{{ search_q or '' }}" placeholder="Search ref, applicant, scheme..." style="min-width: 220px;">
+            <select class="form-select form-select-sm" name="status" style="width: auto;">
+                <option value="">All Validation States</option>
+                {% for st in ['PASS', 'WARNING', 'ERROR', 'PENDING'] %}
+                    <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-fg-primary">Filter</button>
+            {% if search_q or status_filter %}
+                <a href="{{ url_for('main.admin_dashboard') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+
+    {% if recent_applications %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Reference</th>
+                        <th>Applicant</th>
+                        <th>Scheme</th>
+                        <th>Status</th>
+                        <th>Validation</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app_item in recent_applications %}
+                    <tr>
+                        <td class="fw-semibold">{{ app_item.reference_code }}</td>
+                        <td>{{ app_item.applicant_name_entered }}</td>
+                        <td>{{ app_item.scheme_name }}</td>
+                        <td><span class="badge bg-secondary-subtle text-dark">{{ app_item.status.replace('_', ' ')|title }}</span></td>
+                        <td><span class="badge status-badge-{{ app_item.overall_validation_status }}">{{ app_item.overall_validation_status }}</span></td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('applications.application_detail', app_id=app_item.id) }}" class="btn btn-outline-primary">Details</a>
+                                <a href="{{ url_for('applications.validation_results', app_id=app_item.id) }}" class="btn btn-outline-dark">Validation</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p class="text-muted mb-0">No applications matched your search or filter criteria.</p>
+        </div>
+    {% endif %}
+</div>
+
+<div class="card card-fg p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-primary mb-0"><i class="bi bi-journal-text me-2"></i>Recent Audit Activity</h5>
+        <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    {% if recent_audits %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Action</th>
+                        <th>Entity</th>
+                        <th>User ID</th>
+                        <th>Timestamp (UTC)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_audits %}
+                    <tr>
+                        <td><code>{{ log.action }}</code></td>
+                        <td>{{ log.entity_type }} #{{ log.entity_id or '-' }}</td>
+                        <td>{{ log.user_id or 'System' }}</td>
+                        <td class="small text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="text-muted mb-0">No audit entries recorded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

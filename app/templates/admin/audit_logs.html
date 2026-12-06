@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold text-primary mb-1"><i class="bi bi-journal-text me-2"></i>System Audit Log</h2>
+        <p class="text-muted mb-0">Traceable record of user logins, uploads, checklist changes, and validation runs.</p>
+    </div>
+    <form method="GET" action="{{ url_for('admin.audit_logs') }}" class="d-flex gap-2">
+        <input type="text" class="form-control form-control-sm" name="action" value="{{ action_filter or '' }}" placeholder="Filter action (e.g., UPLOAD)...">
+        <button type="submit" class="btn btn-fg-primary btn-sm">Filter</button>
+        {% if action_filter %}
+            <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="card card-fg p-4">
+    {% if logs %}
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Action</th>
+                        <th>Entity</th>
+                        <th>User ID</th>
+                        <th>IP</th>
+                        <th>Details</th>
+                        <th>Timestamp (UTC)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in logs %}
+                    <tr>
+                        <td>{{ entry.id }}</td>
+                        <td><code>{{ entry.action }}</code></td>
+                        <td>{{ entry.entity_type }} #{{ entry.entity_id or '-' }}</td>
+                        <td>{{ entry.user_id or 'System' }}</td>
+                        <td class="small text-muted">{{ entry.ip_address or '—' }}</td>
+                        <td class="small text-muted"><code>{{ entry.details_json or '{}' }}</code></td>
+                        <td class="small text-muted">{{ entry.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p class="text-muted mb-0">No audit records found matching your filter.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

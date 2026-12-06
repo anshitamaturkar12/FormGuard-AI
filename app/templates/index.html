@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="hero-banner mb-4">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="badge bg-light text-primary mb-2 px-3 py-2">E-Governance Pre-Submission Assistant</span>
+            <h1 class="display-6 fw-bold mb-3">Find Errors Before Applications Are Submitted</h1>
+            <p class="lead mb-4">
+                FormGuard AI helps applicants verify required documents, validate file formats, extract key fields via OCR, and detect name or date mismatches before official submission.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-light btn-lg text-primary fw-semibold">
+                        <i class="bi bi-speedometer2 me-1"></i>Go to Dashboard
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg text-primary fw-semibold">
+                        <i class="bi bi-person-plus me-1"></i>Create Applicant Account
+                    </a>
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-lg-4 mt-4 mt-lg-0">
+            <div class="bg-white text-dark rounded-4 p-3 shadow-sm">
+                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-check2-square me-1"></i>Sample Check Preview</h6>
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span>Application Form (PDF)</span>
+                    <span class="badge status-badge-PASS">PASS</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <span>Income Certificate Date</span>
+                    <span class="badge status-badge-WARNING">WARNING</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center py-2">
+                    <span>Required Marksheet</span>
+                    <span class="badge status-badge-ERROR">ERROR</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card card-fg h-100 p-4">
+            <h5 class="fw-bold text-primary"><i class="bi bi-list-check me-2"></i>Configurable Checklists</h5>
+            <p class="text-muted mb-0">Administrators define mandatory/optional documents, allowed formats (PDF, JPG, PNG), size caps, and required fields per scheme.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-fg h-100 p-4">
+            <h5 class="fw-bold text-primary"><i class="bi bi-file-earmark-text me-2"></i>Deterministic Checks</h5>
+            <p class="text-muted mb-0">Cross-checks entered application fields against OCR-extracted names and dates with clear PASS, WARNING, and ERROR states.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-fg h-100 p-4">
+            <h5 class="fw-bold text-primary"><i class="bi bi-robot me-2"></i>Grounded Guidance</h5>
+            <p class="text-muted mb-0">Explains what needs fixing using scheme rules and audit-logged workflows without ever inventing missing data.</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

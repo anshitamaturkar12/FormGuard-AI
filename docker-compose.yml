@@ -1,0 +1,64 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: formguard_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-formguard_root_pw}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-formguard_ai}
+      MYSQL_USER: ${MYSQL_USER:-formguard_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-formguard_pass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  web:
+    build: .
+    container_name: formguard_web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FLASK_APP: run.py
+      APP_ENV: production
+      SECRET_KEY: ${SECRET_KEY:-change-this-docker-secret-key-at-least-32-chars}
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-formguard_user}:${MYSQL_PASSWORD:-formguard_pass}@db:3306/${MYSQL_DATABASE:-formguard_ai}?charset=utf8mb4
+      UPLOAD_FOLDER: /app/uploads
+      TESSERACT_CMD: /usr/bin/tesseract
+      AI_PROVIDER: ${AI_PROVIDER:-fallback}
+      AI_API_KEY: ${AI_API_KEY:-}
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://n8n:5678/webhook/formguard-validation-complete}
+      MCP_API_TOKEN: ${MCP_API_TOKEN:-change-this-mcp-token}
+    ports:
+      - "5000:5000"
+    volumes:
+      - uploads_data:/app/uploads
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: formguard_n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_HOST: localhost
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      FORMGUARD_BASE_URL: http://web:5000
+      MCP_API_TOKEN: ${MCP_API_TOKEN:-change-this-mcp-token}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./integrations/n8n:/opt/formguard_n8n:ro
+
+volumes:
+  mysql_data:
+  uploads_data:
+  n8n_data:

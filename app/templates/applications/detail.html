@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Application {{ application.reference_code }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h2 class="fw-bold text-primary mb-0">{{ application.reference_code }}</h2>
+            <span class="badge status-badge-{{ application.overall_validation_status }}">{{ application.overall_validation_status }}</span>
+            <span class="badge bg-secondary-subtle text-dark">{{ application.status.replace('_', ' ')|title }}</span>
+        </div>
+        <p class="text-muted mb-0">Scheme: <strong>{{ application.scheme_name }}</strong> | Applicant: <strong>{{ application.applicant_name_entered }}</strong></p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('applications.edit_application', app_id=application.id) }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-pencil me-1"></i>Edit Form
+        </a>
+        <a href="{{ url_for('applications.upload_documents', app_id=application.id) }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-cloud-upload me-1"></i>Upload Documents
+        </a>
+        <form method="POST" action="{{ url_for('applications.run_validation', app_id=application.id) }}" class="d-inline" data-loading="true" data-loading-text="Validating...">
+            <button type="submit" class="btn btn-fg-primary btn-sm">
+                <i class="bi bi-play-circle me-1"></i>Run Pre-Submission Check
+            </button>
+        </form>
+        <a href="{{ url_for('applications.validation_results', app_id=application.id) }}" class="btn btn-outline-dark btn-sm">Results</a>
+        <a href="{{ url_for('applications.correction_checklist', app_id=application.id) }}" class="btn btn-warning btn-sm text-dark fw-semibold">Correction Checklist</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card card-fg p-4 mb-4">
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-person-lines-fill me-2"></i>Entered Application Data</h5>
+            <dl class="row mb-0">
+                <dt class="col-sm-5 text-muted">Applicant Name</dt>
+                <dd class="col-sm-7">{{ application.applicant_name_entered }}</dd>
+
+                <dt class="col-sm-5 text-muted">Date of Birth</dt>
+                <dd class="col-sm-7">{{ application.applicant_dob_entered or 'Not entered' }}</dd>
+
+                <dt class="col-sm-5 text-muted">Declared Income</dt>
+                <dd class="col-sm-7">{{ ('INR ' ~ application.declared_income) if application.declared_income is not none else 'Not entered' }}</dd>
+
+                <dt class="col-sm-5 text-muted">Certificate Date</dt>
+                <dd class="col-sm-7">{{ application.certificate_date_entered or 'Not entered' }}</dd>
+
+                <dt class="col-sm-5 text-muted">Notes</dt>
+                <dd class="col-sm-7">{{ application.notes or '—' }}</dd>
+            </dl>
+        </div>
+
+        <div class="card card-fg p-4 mb-4">
+            <h5 class="fw-bold text-primary mb-2"><i class="bi bi-check2-circle me-2"></i>Mandatory Document Progress</h5>
+            <p class="small text-muted mb-2">{{ completed_mandatory }} of {{ total_mandatory }} mandatory document(s) uploaded</p>
+            <div class="progress mb-3" style="height: 12px;">
+                <div class="progress-bar bg-primary" style="width: {{ progress_pct }}%">{{ progress_pct }}%</div>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for req in requirements %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <span>
+                        {{ req.document_type.name }}
+                        {% if req.is_mandatory %}<small class="text-danger">*</small>{% endif %}
+                    </span>
+                    {% if req.document_type_id in uploaded_type_ids %}
+                        <span class="badge status-badge-PASS">Uploaded</span>
+                    {% else %}
+                        <span class="badge status-badge-{{ 'ERROR' if req.is_mandatory else 'WARNING' }}">
+                            {{ 'Missing' if req.is_mandatory else 'Optional' }}
+                        </span>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        {% if current_user.is_admin %}
+        <div class="card card-fg p-4">
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-shield-lock me-2"></i>Admin Review Status</h5>
+            <form method="POST" action="{{ url_for('admin.update_application_status', app_id=application.id) }}" data-loading="true" data-loading-text="Updating...">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="adminStatus">Status</label>
+                    <select class="form-select form-select-sm" id="adminStatus" name="status">
+                        {% for st in ['draft', 'under_review', 'needs_correction', 'ready_for_submission', 'submitted'] %}
+                            <option value="{{ st }}" {% if application.status == st %}selected{% endif %}>{{ st.replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="adminNote">Reviewer Remark</label>
+                    <input type="text" class="form-control form-control-sm" id="adminNote" name="notes" value="{{ application.notes or '' }}">
+                </div>
+                <button type="submit" class="btn btn-dark btn-sm w-100">Update Application Status</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card card-fg p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-primary mb-0"><i class="bi bi-paperclip me-2"></i>Uploaded Documents ({{ uploaded_docs|length }})</h5>
+                <a href="{{ url_for('applications.upload_documents', app_id=application.id) }}" class="btn btn-sm btn-outline-primary">Manage Uploads</a>
+            </div>
+            {% if uploaded_docs %}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Document Type</th>
+                                <th>File Name</th>
+                                <th>Format / Size</th>
+                                <th class="text-end">View</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doc in uploaded_docs %}
+                            <tr>
+                                <td class="fw-semibold">{{ doc.document_type.name }}</td>
+                                <td>{{ doc.original_filename }}</td>
+                                <td class="small text-muted">{{ doc.file_extension|upper }} ({{ (doc.file_size_bytes / 1024)|round(1) }} KB) | OCR: {{ doc.ocr_status }}</td>
+                                <td class="text-end">
+                                    <a href="{{ url_for('applications.review_document_ocr', doc_id=doc.id) }}" class="btn btn-sm btn-outline-primary">OCR Review</a>
+                                    <a href="{{ url_for('applications.download_document', doc_id=doc.id) }}" target="_blank" class="btn btn-sm btn-outline-secondary">Open</a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p class="text-muted mb-2">No supporting documents uploaded yet.</p>
+                    <a href="{{ url_for('applications.upload_documents', app_id=application.id) }}" class="btn btn-fg-primary btn-sm">Upload Documents</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="card card-fg p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-primary mb-0"><i class="bi bi-clipboard2-check me-2"></i>Latest Validation Summary</h5>
+                <a href="{{ url_for('applications.download_report_json', app_id=application.id) }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-download me-1"></i>JSON Report
+                </a>
+            </div>
+            {% if validation_results %}
+                <ul class="list-group list-group-flush">
+                    {% for item in validation_results %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-semibold">{{ item.message }}</div>
+                            <small class="text-muted">{{ item.guidance }}</small>
+                        </div>
+                        <span class="badge status-badge-{{ item.status }}">{{ item.status }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="empty-state">
+                    <p class="text-muted mb-0">Validation has not been executed yet. Click <strong>Run Pre-Submission Check</strong> above.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="d-flex justify-content-end">
+            <form method="POST" action="{{ url_for('applications.delete_application', app_id=application.id) }}" onsubmit="return confirm('Delete this application and all uploaded files?');">
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-trash me-1"></i>Delete Application
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

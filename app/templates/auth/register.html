@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Applicant Registration{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card card-fg p-4">
+            <h3 class="fw-bold text-primary mb-1"><i class="bi bi-person-plus me-2"></i>Create Applicant Account</h3>
+            <p class="text-muted mb-4">Register to prepare and pre-verify your e-governance applications.</p>
+
+            <form method="POST" action="{{ url_for('auth.register') }}" data-loading="true" data-loading-text="Creating account...">
+                <div class="mb-3">
+                    <label for="full_name" class="form-label fw-semibold">Full Name</label>
+                    <input type="text" class="form-control" id="full_name" name="full_name" value="{{ form_data.get('full_name', '') }}" required placeholder="e.g., Aarav Sharma">
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label fw-semibold">Email Address</label>
+                    <input type="email" class="form-control" id="email" name="email" value="{{ form_data.get('email', '') }}" required placeholder="name@example.com">
+                </div>
+                <div class="mb-3">
+                    <label for="phone" class="form-label fw-semibold">Phone Number (Optional)</label>
+                    <input type="text" class="form-control" id="phone" name="phone" value="{{ form_data.get('phone', '') }}" placeholder="+91-98XXXXXXXX">
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="password" class="form-label fw-semibold">Password (min 8 chars)</label>
+                        <input type="password" class="form-control" id="password" name="password" minlength="8" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="confirm_password" class="form-label fw-semibold">Confirm Password</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" minlength="8" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-fg-primary w-100 py-2">Register Applicant Account</button>
+            </form>
+
+            <p class="small text-muted mt-3 mb-0">
+                Already have an account? <a href="{{ url_for('auth.login') }}" class="fw-semibold">Sign in</a>.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

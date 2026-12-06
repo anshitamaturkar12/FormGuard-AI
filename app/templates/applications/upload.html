@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Upload Documents — {{ application.reference_code }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold text-primary mb-1"><i class="bi bi-cloud-arrow-up me-2"></i>Document Upload</h2>
+        <p class="text-muted mb-0">Application <strong>{{ application.reference_code }}</strong> ({{ application.scheme_name }}) — Allowed formats: PDF, JPG, PNG.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('applications.application_detail', app_id=application.id) }}" class="btn btn-outline-secondary btn-sm">Back to Details</a>
+        <form method="POST" action="{{ url_for('applications.run_validation', app_id=application.id) }}" class="d-inline" data-loading="true" data-loading-text="Running checks...">
+            <button type="submit" class="btn btn-success btn-sm fw-semibold">
+                <i class="bi bi-check2-all me-1"></i>Run Pre-Submission Check
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card card-fg p-4">
+            <h5 class="fw-bold text-primary mb-3">Checklist Multi-File Upload</h5>
+            <p class="small text-muted">Attach one or more required documents below. Files are checked for allowed extension, size cap, and real file magic-byte signature.</p>
+
+            <form method="POST" action="{{ url_for('applications.upload_documents', app_id=application.id) }}" enctype="multipart/form-data" data-loading="true" data-loading-text="Uploading & verifying...">
+                {% if requirements %}
+                    <div class="d-flex flex-column gap-3 mb-4">
+                        {% for req in requirements %}
+                        <div class="upload-slot-card">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="fw-bold mb-0" for="file_{{ req.document_type_id }}">
+                                    {{ req.document_type.name }}
+                                    {% if req.is_mandatory %}
+                                        <span class="badge bg-danger-subtle text-danger ms-1">Mandatory</span>
+                                    {% else %}
+                                        <span class="badge bg-info-subtle text-info ms-1">Optional</span>
+                                    {% endif %}
+                                </label>
+                                {% if req.document_type_id in uploaded_type_ids %}
+                                    <span class="badge status-badge-PASS">Uploaded</span>
+                                {% else %}
+                                    <span class="badge status-badge-PENDING">Pending</span>
+                                {% endif %}
+                            </div>
+                            <p class="small text-muted mb-2">{{ req.guidance_text or req.document_type.description }}</p>
+                            <input
+                                type="file"
+                                class="form-control form-control-sm"
+                                id="file_{{ req.document_type_id }}"
+                                name="file_{{ req.document_type_id }}"
+                                multiple
+                                accept=".{{ req.allowed_formats.replace(',', ',.') }}"
+                                data-max-mb="{{ req.max_size_mb }}"
+                                data-allowed="{{ req.allowed_formats }}"
+                                data-feedback-id="feedback_{{ req.document_type_id }}"
+                            >
+                            <div class="d-flex justify-content-between mt-1">
+                                <small class="text-muted">Allowed: {{ req.allowed_formats|upper }} | Max: {{ req.max_size_mb }} MB</small>
+                                <small id="feedback_{{ req.document_type_id }}"></small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="mb-3">
+                        <label for="document_type_id" class="form-label fw-semibold">Document Type</label>
+                        <select class="form-select" id="document_type_id" name="document_type_id" required>
+                            {% for dt in all_doc_types %}
+                                <option value="{{ dt.id }}">{{ dt.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="documents" class="form-label fw-semibold">Select Files (PDF, JPG, PNG)</label>
+                        <input type="file" class="form-control" id="documents" name="documents" multiple required>
+                    </div>
+                {% endif %}
+
+                <button type="submit" class="btn btn-fg-primary w-100 py-2">
+                    <i class="bi bi-upload me-1"></i>Upload Selected Documents
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card card-fg p-4 h-100">
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-files me-2"></i>Uploaded Files ({{ uploaded_docs|length }})</h5>
+            {% if uploaded_docs %}
+                <div class="list-group list-group-flush">
+                    {% for doc in uploaded_docs %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="fw-semibold">{{ doc.document_type.name }}</div>
+                                <div class="small text-muted">{{ doc.original_filename }}</div>
+                                <div class="small text-muted">
+                                    {{ doc.mime_type }} | {{ (doc.file_size_bytes / 1024)|round(1) }} KB |
+                                    OCR: <span class="badge status-badge-{{ 'PASS' if doc.ocr_status == 'completed' else 'WARNING' }}">{{ doc.ocr_status }}</span>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <a href="{{ url_for('applications.review_document_ocr', doc_id=doc.id) }}" class="btn btn-outline-success btn-sm" title="Review OCR Fields">
+                                    <i class="bi bi-card-text me-1"></i>OCR
+                                </a>
+                                <a href="{{ url_for('applications.download_document', doc_id=doc.id) }}" target="_blank" class="btn btn-outline-primary btn-sm" title="Preview">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <form method="POST" action="{{ url_for('applications.delete_document', doc_id=doc.id) }}" onsubmit="return confirm('Remove this uploaded document?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Remove">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-inbox fs-2 text-primary d-block mb-2"></i>
+                    <p class="text-muted small mb-0">No documents uploaded yet for this application.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

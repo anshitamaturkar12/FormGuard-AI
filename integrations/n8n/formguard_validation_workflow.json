@@ -1,0 +1,158 @@
+{
+  "name": "FormGuard AI - Validation Completion Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "formguard-validation-complete",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "node-webhook-trigger",
+      "name": "FormGuard Validation Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.overall_status }}",
+              "operation": "equals",
+              "value2": "PASS"
+            }
+          ]
+        }
+      },
+      "id": "node-if-pass",
+      "name": "Check Overall Status == PASS",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "notification_title",
+              "value": "=Ready for Submission: {{ $json.body.reference_code }}"
+            },
+            {
+              "name": "notification_message",
+              "value": "=All pre-submission checks passed for {{ $json.body.scheme_name }}."
+            }
+          ]
+        }
+      },
+      "id": "node-set-pass",
+      "name": "Format PASS Notification",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [740, 180]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "notification_title",
+              "value": "=Corrections Needed ({{ $json.body.overall_status }}): {{ $json.body.reference_code }}"
+            },
+            {
+              "name": "notification_message",
+              "value": "=FormGuard AI flagged {{ $json.body.checklist_count }} item(s) ({{ $json.body.counts.ERROR }} ERROR, {{ $json.body.counts.WARNING }} WARNING). Open your correction checklist before submitting."
+            }
+          ]
+        }
+      },
+      "id": "node-set-action",
+      "name": "Format Action-Required Notification",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [740, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FORMGUARD_BASE_URL || 'http://host.docker.internal:5000' }}/api/v1/integrations/n8n/callback",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-FormGuard-Token",
+              "value": "={{ $env.MCP_API_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"application_id\": {{ $node[\"FormGuard Validation Webhook\"].json.body.application_id }},\n  \"overall_status\": \"{{ $node[\"FormGuard Validation Webhook\"].json.body.overall_status }}\",\n  \"title\": \"{{ $json.notification_title }}\",\n  \"message\": \"{{ $json.notification_message }}\",\n  \"workflow_execution_id\": \"{{ $execution.id }}\"\n}"
+      },
+      "id": "node-callback-formguard",
+      "name": "Record Notification in FormGuard AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1020, 300]
+    }
+  ],
+  "connections": {
+    "FormGuard Validation Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check Overall Status == PASS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Overall Status == PASS": {
+      "main": [
+        [
+          {
+            "node": "Format PASS Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Action-Required Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format PASS Notification": {
+      "main": [
+        [
+          {
+            "node": "Record Notification in FormGuard AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Action-Required Notification": {
+      "main": [
+        [
+          {
+            "node": "Record Notification in FormGuard AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

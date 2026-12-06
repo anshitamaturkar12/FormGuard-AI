@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Validation Results — {{ application.reference_code }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="fw-bold text-primary mb-0">Validation Results</h2>
+            <span class="badge status-badge-{{ application.overall_validation_status }} fs-6">{{ application.overall_validation_status }}</span>
+        </div>
+        <p class="text-muted mb-0">Application <strong>{{ application.reference_code }}</strong> — {{ application.scheme_name }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="POST" action="{{ url_for('applications.run_validation', app_id=application.id) }}" class="d-inline" data-loading="true" data-loading-text="Re-validating...">
+            <button type="submit" class="btn btn-fg-primary btn-sm">
+                <i class="bi bi-arrow-repeat me-1"></i>Re-Run Validation
+            </button>
+        </form>
+        <a href="{{ url_for('applications.correction_checklist', app_id=application.id) }}" class="btn btn-warning btn-sm text-dark fw-semibold">
+            <i class="bi bi-list-check me-1"></i>Correction Checklist
+        </a>
+        <a href="{{ url_for('applications.view_report', app_id=application.id) }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-printer me-1"></i>Printable Report
+        </a>
+        <a href="{{ url_for('applications.download_report_json', app_id=application.id) }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-download me-1"></i>JSON Report
+        </a>
+        <a href="{{ url_for('applications.application_detail', app_id=application.id) }}" class="btn btn-outline-dark btn-sm">Details</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card card-fg p-3 border-start border-4 border-success">
+            <small class="text-muted">PASS Checks</small>
+            <h3 class="fw-bold text-success mb-0">{{ counts.PASS }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-fg p-3 border-start border-4 border-warning">
+            <small class="text-muted">WARNING Checks (Manual Review Recommended)</small>
+            <h3 class="fw-bold text-warning mb-0">{{ counts.WARNING }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-fg p-3 border-start border-4 border-danger">
+            <small class="text-muted">ERROR Checks (Fix Before Submission)</small>
+            <h3 class="fw-bold text-danger mb-0">{{ counts.ERROR }}</h3>
+        </div>
+    </div>
+</div>
+
+<div class="card card-fg p-4">
+    {% if results %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Status</th>
+                        <th>Category / Rule</th>
+                        <th>Finding</th>
+                        <th>Evidence Comparison (Two Values)</th>
+                        <th>Guidance &amp; Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in results %}
+                    <tr>
+                        <td><span class="badge status-badge-{{ row.status }}">{{ row.status }}</span></td>
+                        <td>
+                            <div class="fw-semibold">{{ row.category }}</div>
+                            <code class="small">{{ row.rule_code }}</code>
+                        </td>
+                        <td class="fw-semibold">{{ row.message }}</td>
+                        <td class="small">
+                            <div class="p-2 rounded bg-light border">
+                                <div><span class="badge bg-primary-subtle text-primary me-1">Expected</span> {{ row.expected_value or '—' }}</div>
+                                <div class="mt-1"><span class="badge bg-secondary-subtle text-dark me-1">Observed</span> {{ row.actual_value or '—' }}</div>
+                            </div>
+                        </td>
+                        <td class="small text-muted">
+                            <div>{{ row.guidance or '—' }}</div>
+                            {% if row.ai_explanation %}
+                                <div class="mt-2 p-2 rounded bg-primary-subtle text-dark border border-primary-subtle">
+                                    <strong><i class="bi bi-stars me-1"></i>Rule-Cited Explanation:</strong>
+                                    <span>{{ row.ai_explanation }}</span>
+                                </div>
+                            {% endif %}
+                            {% if row.uploaded_document_id and row.status != 'PASS' %}
+                                <a href="{{ url_for('applications.review_document_ocr', doc_id=row.uploaded_document_id) }}" class="btn btn-link btn-sm p-0 mt-1 text-decoration-none">
+                                    Review / Correct OCR &rarr;
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <i class="bi bi-shield-exclamation fs-1 text-primary d-block mb-2"></i>
+            <h6 class="fw-bold">No Validation Run Recorded Yet</h6>
+            <p class="text-muted small mb-3">Click the button below to check your uploaded documents and form fields against scheme rules.</p>
+            <form method="POST" action="{{ url_for('applications.run_validation', app_id=application.id) }}" data-loading="true" data-loading-text="Validating...">
+                <button type="submit" class="btn btn-fg-primary">Run Pre-Submission Check Now</button>
+            </form>
+        </div>
+    {% endif %}
+</div>
+
+<div class="card card-fg p-4 mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold text-primary mb-0"><i class="bi bi-chat-square-text me-2"></i>Grounded Checklist Assistant (RAG)</h5>
+        <span class="badge bg-primary-subtle text-primary">Rule-Cited Guidance</span>
+    </div>
+    <p class="small text-muted mb-3">
+        Ask why a document check failed, what formats are allowed, or how date/name mismatches are handled. Answers cite official scheme rules and never fabricate missing data.
+    </p>
+    <form id="ragAssistantForm" class="d-flex gap-2 mb-3">
+        <input type="text" id="ragQuestionInput" class="form-control" placeholder="e.g., Why did my marksheet or certificate date trigger a warning?" required>
+        <button type="submit" id="ragAskBtn" class="btn btn-fg-primary px-4">Ask</button>
+    </form>
+    <div id="ragAnswerBox" class="d-none p-3 rounded bg-light border small"></div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("ragAssistantForm");
+    if (!form) return;
+    form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const input = document.getElementById("ragQuestionInput");
+        const btn = document.getElementById("ragAskBtn");
+        const box = document.getElementById("ragAnswerBox");
+        const question = input.value.trim();
+        if (!question) return;
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Searching...';
+        box.classList.remove("d-none");
+        box.innerHTML = "Retrieving relevant scholarship rules...";
+
+        try {
+            const resp = await fetch("/api/v1/assistant/ask", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ question: question, scheme_name: {{ application.scheme_name|tojson }} })
+            });
+            const data = await resp.json();
+            if (!resp.ok) {
+                box.innerHTML = '<span class="text-danger">' + (data.error || "Unable to answer question.") + '</span>';
+            } else {
+                const cites = (data.citations || []).map(c => '<span class="badge bg-secondary me-1">' + c.source_id + '</span>').join("");
+                box.innerHTML = '<div class="mb-2">' + cites + ' <span class="text-muted">(' + data.mode + ')</span></div>' +
+                    '<div style="white-space: pre-line;">' + data.answer + '</div>';
+            }
+        } catch (err) {
+            box.innerHTML = '<span class="text-danger">Network error querying assistant.</span>';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Ask";
+        }
+    });
+});
+</script>
+{% endblock %}

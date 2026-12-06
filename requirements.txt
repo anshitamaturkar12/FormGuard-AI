@@ -1,0 +1,27 @@
+# Core Web Framework
+Flask>=3.1.0,<4.0
+Werkzeug>=3.1.0,<4.0
+python-dotenv>=1.0.0
+
+# Database & Migrations
+Flask-SQLAlchemy>=3.1.1
+SQLAlchemy>=2.0.36
+Flask-Migrate>=4.0.7
+PyMySQL>=1.1.1
+cryptography>=44.0.0
+
+# Authentication & Validation
+Flask-Login>=0.6.3
+email-validator>=2.2.0
+
+# Document Processing & OCR
+Pillow>=11.0.0
+PyMuPDF>=1.25.0
+pytesseract>=0.3.13
+
+# Integrations & MCP
+requests>=2.31.0
+mcp>=1.2.0
+
+# Testing
+pytest>=8.3.0
