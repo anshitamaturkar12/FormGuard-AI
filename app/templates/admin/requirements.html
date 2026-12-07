@@ -89,20 +89,27 @@
                     <tr>
                         <th>Scheme &amp; Document</th>
                         <th>Rule Settings (Inline Edit)</th>
-                        <th class="text-end">Delete</th>
+                        <th class="text-end">Status &amp; Delete</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for req in requirements %}
-                    <tr>
+                    <tr class="{% if not req.is_enabled %}table-secondary opacity-75{% endif %}">
                         <td>
                             <div class="fw-bold">{{ req.document_type.name }}</div>
                             <small class="text-muted d-block">{{ req.scheme_name }}</small>
-                            {% if req.is_mandatory %}
-                                <span class="badge bg-danger-subtle text-danger">Mandatory</span>
-                            {% else %}
-                                <span class="badge bg-info-subtle text-info">Optional</span>
-                            {% endif %}
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                {% if req.is_mandatory %}
+                                    <span class="badge bg-danger-subtle text-danger">Mandatory</span>
+                                {% else %}
+                                    <span class="badge bg-info-subtle text-info">Optional</span>
+                                {% endif %}
+                                {% if req.is_enabled %}
+                                    <span class="badge status-badge-PASS">Enabled</span>
+                                {% else %}
+                                    <span class="badge status-badge-PENDING">Disabled</span>
+                                {% endif %}
+                            </div>
                         </td>
                         <td>
                             <form method="POST" action="{{ url_for('admin.edit_requirement', req_id=req.id) }}" class="row g-2 align-items-center">
@@ -128,9 +135,16 @@
                             </form>
                         </td>
                         <td class="text-end">
-                            <form method="POST" action="{{ url_for('admin.delete_requirement', req_id=req.id) }}" onsubmit="return confirm('Delete this checklist requirement?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                            </form>
+                            <div class="d-flex justify-content-end gap-1">
+                                <form method="POST" action="{{ url_for('admin.toggle_requirement', req_id=req.id) }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                        {{ 'Disable' if req.is_enabled else 'Enable' }}
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('admin.delete_requirement', req_id=req.id) }}" onsubmit="return confirm('Delete this checklist requirement?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}

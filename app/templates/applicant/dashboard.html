@@ -5,82 +5,121 @@
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
     <div>
         <h2 class="fw-bold text-primary mb-1">Applicant Dashboard</h2>
-        <p class="text-muted mb-0">Welcome, {{ current_user.full_name }}. Manage applications, upload documents, and resolve errors before submitting.</p>
+        <p class="text-muted mb-0">Welcome, {{ current_user.full_name }}. Track document progress, run validation, and fix issues before submitting.</p>
     </div>
-    <a href="{{ url_for('applications.create_application') }}" class="btn btn-fg-primary">
-        <i class="bi bi-plus-lg me-1"></i>New Application
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-primary" onclick="window.openFormGuardChatbot && window.openFormGuardChatbot()">
+            <i class="bi bi-chat-dots me-1"></i>Ask AI Assistant
+        </button>
+        <a href="{{ url_for('applications.create_application') }}" class="btn btn-fg-primary">
+            <i class="bi bi-plus-lg me-1"></i>New Application
+        </a>
+    </div>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
+    <div class="col-6 col-lg-3">
         <div class="card card-fg kpi-card p-3">
-            <small class="text-muted">My Applications</small>
+            <small class="text-muted">Total Applications</small>
             <h3 class="fw-bold text-primary mb-0">{{ stats.total }}</h3>
         </div>
     </div>
-    <div class="col-6 col-md-3">
-        <div class="card card-fg kpi-card p-3">
-            <small class="text-muted">Ready (PASS)</small>
+    <div class="col-6 col-lg-3">
+        <div class="card card-fg p-3 border-start border-4 border-secondary">
+            <small class="text-muted">Pending Validation</small>
+            <h3 class="fw-bold text-secondary mb-0">{{ stats.pending }}</h3>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-fg p-3 border-start border-4 border-warning">
+            <small class="text-muted">Requires Correction</small>
+            <h3 class="fw-bold text-warning mb-0">{{ stats.needs_correction }}</h3>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card card-fg p-3 border-start border-4 border-success">
+            <small class="text-muted">Passed Validation</small>
             <h3 class="fw-bold text-success mb-0">{{ stats.ready }}</h3>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="card card-fg kpi-card p-3">
-            <small class="text-muted">Needs Attention</small>
-            <h3 class="fw-bold text-warning mb-0">{{ stats.needs_attention }}</h3>
-        </div>
-    </div>
-    <div class="col-6 col-md-3">
-        <div class="card card-fg kpi-card p-3">
-            <small class="text-muted">Uploaded Files</small>
-            <h3 class="fw-bold text-primary mb-0">{{ stats.uploaded_docs }}</h3>
         </div>
     </div>
 </div>
 
 <div class="row g-4">
     <div class="col-lg-8">
-        <div class="card card-fg p-4 h-100">
+        <div class="card card-fg p-4 mb-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="fw-bold text-primary mb-0"><i class="bi bi-folder2-open me-2"></i>Your Applications</h5>
                 <a href="{{ url_for('applications.create_application') }}" class="btn btn-sm btn-outline-primary">Create New</a>
             </div>
-            {% if applications %}
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Reference</th>
-                                <th>Scheme</th>
-                                <th>Workflow Status</th>
-                                <th>Validation</th>
-                                <th class="text-end">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for app_item in applications %}
-                            <tr>
-                                <td class="fw-semibold">
-                                    <a href="{{ url_for('applications.application_detail', app_id=app_item.id) }}" class="text-decoration-none">
-                                        {{ app_item.reference_code }}
-                                    </a>
-                                </td>
-                                <td>{{ app_item.scheme_name }}</td>
-                                <td><span class="badge bg-secondary-subtle text-dark">{{ app_item.status.replace('_', ' ')|title }}</span></td>
-                                <td><span class="badge status-badge-{{ app_item.overall_validation_status }}">{{ app_item.overall_validation_status }}</span></td>
-                                <td class="text-end">
-                                    <div class="btn-group btn-group-sm">
-                                        <a href="{{ url_for('applications.application_detail', app_id=app_item.id) }}" class="btn btn-outline-primary" title="Details">Details</a>
-                                        <a href="{{ url_for('applications.upload_documents', app_id=app_item.id) }}" class="btn btn-outline-secondary" title="Upload">Upload</a>
-                                        <a href="{{ url_for('applications.validation_results', app_id=app_item.id) }}" class="btn btn-outline-info" title="Results">Results</a>
-                                        <a href="{{ url_for('applications.correction_checklist', app_id=app_item.id) }}" class="btn btn-outline-warning text-dark" title="Checklist">Checklist</a>
-                                    </div>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+            {% if app_cards %}
+                <div class="d-flex flex-column gap-3">
+                    {% for item in app_cards %}
+                    {% set app_item = item.app %}
+                    <div class="border rounded-3 p-3 bg-light">
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
+                            <div>
+                                <a href="{{ url_for('applications.application_detail', app_id=app_item.id) }}" class="fw-bold fs-6 text-decoration-none">
+                                    {{ app_item.reference_code }}
+                                </a>
+                                <span class="text-muted ms-2">{{ app_item.scheme_name }}</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge bg-secondary-subtle text-dark">{{ app_item.status.replace('_', ' ')|title }}</span>
+                                {% if app_item.overall_validation_status == 'PASS' %}
+                                    <span class="badge status-badge-PASS">Passed</span>
+                                {% elif app_item.overall_validation_status == 'WARNING' %}
+                                    <span class="badge status-badge-WARNING">Warning</span>
+                                {% elif app_item.overall_validation_status == 'ERROR' %}
+                                    <span class="badge status-badge-ERROR">Error</span>
+                                {% else %}
+                                    <span class="badge status-badge-PENDING">Pending</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small text-muted mb-1">
+                                <span>Document Upload Progress ({{ item.uploaded_mandatory }}/{{ item.total_mandatory }} mandatory)</span>
+                                <span>{{ item.progress_pct }}%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: {{ item.progress_pct }}%"></div>
+                            </div>
+                        </div>
+
+                        {% if item.missing_docs %}
+                            <div class="small text-danger mb-2">
+                                <i class="bi bi-exclamation-circle me-1"></i>
+                                <strong>Missing Required:</strong> {{ item.missing_docs|join(', ') }}
+                            </div>
+                        {% else %}
+                            <div class="small text-success mb-2">
+                                <i class="bi bi-check-circle me-1"></i>All mandatory documents uploaded.
+                            </div>
+                        {% endif %}
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ url_for('applications.application_detail', app_id=app_item.id) }}" class="btn btn-sm btn-outline-primary">
+                                View Application
+                            </a>
+                            <a href="{{ url_for('applications.upload_documents', app_id=app_item.id) }}" class="btn btn-sm btn-outline-secondary">
+                                Upload Documents
+                            </a>
+                            <form method="POST" action="{{ url_for('applications.run_validation', app_id=app_item.id) }}" class="d-inline" data-loading="true" data-loading-text="Validating...">
+                                <button type="submit" class="btn btn-sm btn-fg-primary">Validate Application</button>
+                            </form>
+                            <a href="{{ url_for('applications.download_report_pdf', app_id=app_item.id) }}" class="btn btn-sm btn-outline-dark">
+                                <i class="bi bi-file-pdf me-1"></i>PDF Report
+                            </a>
+                            <a href="{{ url_for('applications.download_report_json', app_id=app_item.id) }}" class="btn btn-sm btn-outline-secondary">
+                                JSON
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-info text-dark" onclick="window.openFormGuardChatbot && window.openFormGuardChatbot({{ app_item.id }})">
+                                <i class="bi bi-robot me-1"></i>AI Help
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
                 </div>
             {% else %}
                 <div class="empty-state">
@@ -89,6 +128,22 @@
                     <p class="text-muted small mb-3">Start a new application to upload documents and run FormGuard AI verification checks.</p>
                     <a href="{{ url_for('applications.create_application') }}" class="btn btn-fg-primary btn-sm">Create Your First Application</a>
                 </div>
+            {% endif %}
+        </div>
+
+        <div class="card card-fg p-4">
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-clock-history me-2"></i>Recent Application Activity</h5>
+            {% if recent_activity %}
+                <ul class="list-group list-group-flush">
+                    {% for act in recent_activity %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center small">
+                        <span><code>{{ act.action }}</code> — {{ act.entity_type }} #{{ act.entity_id or '-' }}</span>
+                        <span class="text-muted">{{ act.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">No recent activity recorded.</p>
             {% endif %}
         </div>
     </div>
@@ -120,7 +175,7 @@
         </div>
 
         <div class="card card-fg p-4">
-            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-card-checklist me-2"></i>Required Document Reference</h5>
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-card-checklist me-2"></i>Active Document Checklist</h5>
             {% if requirements %}
                 <ul class="list-group list-group-flush">
                     {% for req in requirements %}
@@ -138,7 +193,7 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="text-muted small mb-0">No checklist requirements configured yet.</p>
+                <p class="text-muted small mb-0">No active checklist requirements configured.</p>
             {% endif %}
         </div>
     </div>

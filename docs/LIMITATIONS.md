@@ -13,5 +13,5 @@
 4. **External Service Fallbacks:**  
    External LLM phrasing (`AI_PROVIDER=openai`), **n8n** workflow execution (`N8N_WEBHOOK_URL`), and **OpenClaw** agent usage require their respective credentials or running services. When unconfigured, FormGuard AI uses its transparent local fallback (`deterministic_rag_fallback` / `local_fallback`).
 
-5. **Single-Node Storage & Academic Prototype Scale:**  
-   Uploaded files are stored on the local filesystem (`uploads/`) rather than object storage (S3/Blob), and CSRF form tokens (`Flask-WTF`) are omitted in favor of `SameSite=Lax` cookies for streamlined academic REST/form testing; adding `Flask-WTF` CSRF tokens and S3 storage is recommended prior to public internet deployment.
+5. **Single-Node Storage & Session Scaling:**  
+   Uploaded files are stored on the local filesystem (`uploads/`) rather than distributed object storage (S3/Blob), and chatbot conversation history is kept in the signed Flask session (`session["chatbot_history"]`). For multi-instance horizontal scaling, moving uploads to object storage and chat history to Redis/MySQL is recommended.

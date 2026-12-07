@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS document_requirements (
     scheme_name VARCHAR(150) NOT NULL,
     document_type_id INT NOT NULL,
     is_mandatory BOOLEAN NOT NULL DEFAULT TRUE,
+    is_enabled BOOLEAN NOT NULL DEFAULT TRUE,
     allowed_formats VARCHAR(100) NOT NULL DEFAULT 'pdf,jpg,jpeg,png',
     max_size_mb INT NOT NULL DEFAULT 5,
     required_fields_json TEXT NOT NULL,

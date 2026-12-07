@@ -92,6 +92,7 @@ def manage_requirements():
                 scheme_name=scheme_name,
                 document_type_id=int(doc_type_id_raw),
                 is_mandatory=is_mandatory,
+                is_enabled=True,
                 allowed_formats=normalized_formats,
                 max_size_mb=max_size_mb,
                 required_fields_json=_parse_required_fields(required_fields_raw),
@@ -196,6 +197,27 @@ def edit_requirement(req_id: int):
         },
     )
     flash(f"Updated checklist rule for {req.document_type.name}.", "success")
+    return redirect(url_for("admin.manage_requirements"))
+
+
+@admin_bp.route("/requirements/<int:req_id>/toggle", methods=["POST"])
+@login_required
+@admin_required
+def toggle_requirement(req_id: int):
+    """Enable or disable a document checklist requirement."""
+    req = db.session.get(DocumentRequirement, req_id)
+    if not req:
+        abort(404)
+    req.is_enabled = not bool(req.is_enabled)
+    db.session.commit()
+    state_label = "enabled" if req.is_enabled else "disabled"
+    log_audit_event(
+        action="REQUIREMENT_TOGGLED",
+        entity_type="document_requirement",
+        entity_id=req.id,
+        details={"scheme": req.scheme_name, "document_type": req.document_type.name, "is_enabled": req.is_enabled},
+    )
+    flash(f"Requirement '{req.document_type.name}' has been {state_label}.", "info")
     return redirect(url_for("admin.manage_requirements"))
 
 

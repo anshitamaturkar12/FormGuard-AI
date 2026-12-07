@@ -71,6 +71,9 @@ Upload a supporting file (`multipart/form-data` with `document_type_id` and `fil
 ### `POST /api/v1/documents/<doc_id>/ocr`
 Run or re-run OCR extraction on an uploaded document (`200 OK`, `403`, `404`).
 
+### `POST /api/v1/documents/<doc_id>/replace`
+Replace an uploaded document via `multipart/form-data` (`file`), validate MIME/size, remove the previous file, clear stale fields, and re-run OCR (`200 OK`, `400`, `403`, `404`).
+
 ### `GET /api/v1/documents/<doc_id>/fields` & `PATCH /api/v1/documents/<doc_id>/fields`
 - `GET`: Returns extracted fields with `confidence_score` and `is_manually_corrected`.
 - `PATCH`: Manually corrects or adds extracted fields (`{ "fields": { "applicant_name": "...", "issue_date": "YYYY-MM-DD" } }`) and logs `API_OCR_FIELD_CORRECTED`.
@@ -94,6 +97,15 @@ Retrieve structured JSON pre-submission validation report (`200 OK`).
 
 ### `POST /api/v1/assistant/ask`
 Query the grounded RAG checklist assistant (`{ "question": "...", "scheme_name": "..." }`) (`200 OK`, `400`).
+
+### `POST /api/v1/chatbot/message`
+Send a message to the interactive FormGuard AI Assistant (`{ "message": "...", "application_id": optional_int }`). Enforces `@login_required` + application ownership (`403` on unauthorized `application_id`), retrieves grounded RAG rule citations and application-specific validation findings, maintains `session["chatbot_history"]`, and returns `{ "reply", "citations", "found", "mode", "application_context", "history" }` (`200 OK`, `400`, `401`, `403`, `404`).
+
+### `GET /api/v1/chatbot/history`
+Retrieve current session chat history, the 6 suggested questions, and the authenticated user's applications list (`200 OK`, `401`).
+
+### `POST /api/v1/chatbot/clear`
+Clear current session chatbot history (`200 OK`, `401`).
 
 ---
 

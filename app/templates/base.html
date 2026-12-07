@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}FormGuard AI{% endblock %} | Pre-Submission Verification</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}FormGuard AI{% endblock %} | Smart Document Verification &amp; Application Assistance</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -89,14 +90,53 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="footer-fg py-3">
+    {% if current_user.is_authenticated %}
+    <!-- Floating AI Assistant Chatbot -->
+    <button
+        type="button"
+        id="fgChatbotToggle"
+        class="fg-chatbot-toggle d-print-none"
+        title="Open FormGuard AI Assistant"
+        aria-label="Open FormGuard AI Assistant"
+    >
+        <i class="bi bi-chat-dots-fill"></i>
+    </button>
+
+    <div id="fgChatbotWindow" class="fg-chatbot-window d-none d-print-none" role="dialog" aria-label="FormGuard AI Assistant">
+        <div class="fg-chatbot-header d-flex justify-content-between align-items-center">
+            <div>
+                <div class="fw-bold"><i class="bi bi-robot me-1"></i>FormGuard AI Assistant</div>
+                <small class="opacity-75">Smart Document &amp; Error Guidance</small>
+            </div>
+            <div class="d-flex gap-1">
+                <button type="button" id="fgChatbotClear" class="btn btn-sm btn-outline-light py-0 px-2" title="Clear chat">Clear</button>
+                <button type="button" id="fgChatbotClose" class="btn btn-sm btn-outline-light py-0 px-2" title="Close">&times;</button>
+            </div>
+        </div>
+        <div class="px-3 py-2 bg-light border-bottom d-flex align-items-center gap-2">
+            <label for="fgChatbotAppSelect" class="small fw-semibold text-muted mb-0">Application:</label>
+            <select id="fgChatbotAppSelect" class="form-select form-select-sm"></select>
+        </div>
+        <div id="fgChatbotMessages" class="fg-chatbot-messages"></div>
+        <div id="fgChatbotSuggestions" class="fg-chatbot-suggestions"></div>
+        <form id="fgChatbotForm" class="p-2 bg-white border-top d-flex gap-2">
+            <input type="text" id="fgChatbotInput" class="form-control form-control-sm" placeholder="Ask about documents, errors, or OCR..." maxlength="1000" required>
+            <button type="submit" id="fgChatbotSendBtn" class="btn btn-fg-primary btn-sm px-3">Send</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <footer class="footer-fg py-3 d-print-none">
         <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
-            <span>FormGuard AI — Find Errors Before Applications Are Submitted</span>
-            <span>JD CAP Winter School 2026 | Pre-Submission Verification Platform</span>
+            <span>FormGuard AI — Smart Document Verification &amp; Application Assistance</span>
+            <span>Pre-Submission Completeness &amp; Consistency Platform</span>
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% if current_user.is_authenticated %}
+    <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+    {% endif %}
 </body>
 </html>

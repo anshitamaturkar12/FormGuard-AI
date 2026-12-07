@@ -4,7 +4,7 @@
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
     <div>
-        <h2 class="fw-bold text-primary mb-1"><i class="bi bi-cloud-arrow-up me-2"></i>Document Upload</h2>
+        <h2 class="fw-bold text-primary mb-1"><i class="bi bi-cloud-arrow-up me-2"></i>Document Upload &amp; OCR Preview</h2>
         <p class="text-muted mb-0">Application <strong>{{ application.reference_code }}</strong> ({{ application.scheme_name }}) — Allowed formats: PDF, JPG, PNG.</p>
     </div>
     <div class="d-flex gap-2">
@@ -18,12 +18,12 @@
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-7">
+    <div class="col-lg-6">
         <div class="card card-fg p-4">
-            <h5 class="fw-bold text-primary mb-3">Checklist Multi-File Upload</h5>
-            <p class="small text-muted">Attach one or more required documents below. Files are checked for allowed extension, size cap, and real file magic-byte signature.</p>
+            <h5 class="fw-bold text-primary mb-2">Checklist Multi-File Upload</h5>
+            <p class="small text-muted">Select files below to preview them before submission. Every file is verified for allowed extension, size limit, and magic-byte signature.</p>
 
-            <form method="POST" action="{{ url_for('applications.upload_documents', app_id=application.id) }}" enctype="multipart/form-data" data-loading="true" data-loading-text="Uploading & verifying...">
+            <form method="POST" action="{{ url_for('applications.upload_documents', app_id=application.id) }}" enctype="multipart/form-data" data-loading="true" data-loading-text="Uploading & running OCR...">
                 {% if requirements %}
                     <div class="d-flex flex-column gap-3 mb-4">
                         {% for req in requirements %}
@@ -54,11 +54,13 @@
                                 data-max-mb="{{ req.max_size_mb }}"
                                 data-allowed="{{ req.allowed_formats }}"
                                 data-feedback-id="feedback_{{ req.document_type_id }}"
+                                data-preview-id="preview_{{ req.document_type_id }}"
                             >
                             <div class="d-flex justify-content-between mt-1">
                                 <small class="text-muted">Allowed: {{ req.allowed_formats|upper }} | Max: {{ req.max_size_mb }} MB</small>
                                 <small id="feedback_{{ req.document_type_id }}"></small>
                             </div>
+                            <div id="preview_{{ req.document_type_id }}"></div>
                         </div>
                         {% endfor %}
                     </div>
@@ -77,6 +79,13 @@
                     </div>
                 {% endif %}
 
+                <div id="uploadProgressContainer" class="d-none mb-3">
+                    <div class="small text-primary mb-1">Uploading files and running OCR extraction...</div>
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary w-100"></div>
+                    </div>
+                </div>
+
                 <button type="submit" class="btn btn-fg-primary w-100 py-2">
                     <i class="bi bi-upload me-1"></i>Upload Selected Documents
                 </button>
@@ -84,25 +93,26 @@
         </div>
     </div>
 
-    <div class="col-lg-5">
+    <div class="col-lg-6">
         <div class="card card-fg p-4 h-100">
-            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-files me-2"></i>Uploaded Files ({{ uploaded_docs|length }})</h5>
+            <h5 class="fw-bold text-primary mb-3"><i class="bi bi-files me-2"></i>Uploaded Documents &amp; Extracted Preview ({{ uploaded_docs|length }})</h5>
             {% if uploaded_docs %}
-                <div class="list-group list-group-flush">
+                <div class="d-flex flex-column gap-3">
                     {% for doc in uploaded_docs %}
-                    <div class="list-group-item px-0">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
+                    {% set fields = doc.extracted_fields.all() %}
+                    <div class="border rounded-3 p-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                             <div>
-                                <div class="fw-semibold">{{ doc.document_type.name }}</div>
-                                <div class="small text-muted">{{ doc.original_filename }}</div>
-                                <div class="small text-muted">
-                                    {{ doc.mime_type }} | {{ (doc.file_size_bytes / 1024)|round(1) }} KB |
-                                    OCR: <span class="badge status-badge-{{ 'PASS' if doc.ocr_status == 'completed' else 'WARNING' }}">{{ doc.ocr_status }}</span>
+                                <div class="fw-bold">{{ doc.document_type.name }}</div>
+                                <div class="small text-muted">{{ doc.original_filename }} ({{ doc.file_extension|upper }}, {{ (doc.file_size_bytes / 1024)|round(1) }} KB)</div>
+                                <div class="small mt-1">
+                                    OCR Status:
+                                    <span class="badge status-badge-{{ 'PASS' if doc.ocr_status == 'completed' else 'WARNING' }}">{{ doc.ocr_status }}</span>
                                 </div>
                             </div>
                             <div class="d-flex flex-wrap gap-1">
-                                <a href="{{ url_for('applications.review_document_ocr', doc_id=doc.id) }}" class="btn btn-outline-success btn-sm" title="Review OCR Fields">
-                                    <i class="bi bi-card-text me-1"></i>OCR
+                                <a href="{{ url_for('applications.review_document_ocr', doc_id=doc.id) }}" class="btn btn-outline-success btn-sm" title="Edit OCR Fields">
+                                    <i class="bi bi-pencil-square me-1"></i>Edit Fields
                                 </a>
                                 <a href="{{ url_for('applications.download_document', doc_id=doc.id) }}" target="_blank" class="btn btn-outline-primary btn-sm" title="Preview">
                                     <i class="bi bi-eye"></i>
@@ -114,6 +124,26 @@
                                 </form>
                             </div>
                         </div>
+
+                        {% if fields %}
+                        <div class="bg-white border rounded p-2 mb-2 small">
+                            <div class="fw-semibold text-primary mb-1">Extracted Fields Preview:</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for ef in fields %}
+                                {% set pct = (ef.confidence_score * 100)|round|int %}
+                                <span class="badge bg-light text-dark border">
+                                    {{ ef.field_name }}: <strong>{{ ef.field_value or 'Missing' }}</strong>
+                                    ({{ 'Manual' if ef.is_manually_corrected else (pct ~ '%') }})
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <form method="POST" action="{{ url_for('applications.replace_document', doc_id=doc.id) }}" enctype="multipart/form-data" class="d-flex gap-2 align-items-center mt-2" data-loading="true" data-loading-text="Replacing...">
+                            <input type="file" class="form-control form-control-sm" name="replacement_file" required accept=".pdf,.jpg,.jpeg,.png">
+                            <button type="submit" class="btn btn-outline-dark btn-sm text-nowrap">Replace File</button>
+                        </form>
                     </div>
                     {% endfor %}
                 </div>

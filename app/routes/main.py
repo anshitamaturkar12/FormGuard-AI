@@ -38,21 +38,51 @@ def dashboard():
 @login_required
 @applicant_required
 def applicant_dashboard():
-    """Applicant dashboard showing owned applications, KPIs, notifications, and checklist."""
+    """Applicant dashboard showing KPIs, upload progress, missing docs, notifications, and activity."""
     applications = (
         Application.query.filter_by(applicant_id=current_user.id)
         .order_by(Application.created_at.desc())
         .all()
     )
-    requirements = DocumentRequirement.query.order_by(
-        DocumentRequirement.is_mandatory.desc(), DocumentRequirement.id.asc()
-    ).all()
+    requirements = (
+        DocumentRequirement.query.filter_by(is_enabled=True)
+        .order_by(DocumentRequirement.is_mandatory.desc(), DocumentRequirement.id.asc())
+        .all()
+    )
     notifications = (
         Notification.query.filter_by(user_id=current_user.id)
         .order_by(Notification.created_at.desc())
         .limit(5)
         .all()
     )
+    recent_activity = (
+        AuditLog.query.filter_by(user_id=current_user.id)
+        .order_by(AuditLog.created_at.desc())
+        .limit(6)
+        .all()
+    )
+
+    reqs_by_scheme: dict[str, list[DocumentRequirement]] = {}
+    for req in requirements:
+        reqs_by_scheme.setdefault(req.scheme_name, []).append(req)
+
+    app_cards: list[dict] = []
+    for app_item in applications:
+        scheme_reqs = reqs_by_scheme.get(app_item.scheme_name, [])
+        mandatory_reqs = [r for r in scheme_reqs if r.is_mandatory]
+        uploaded_type_ids = {d.document_type_id for d in app_item.uploaded_documents.all()}
+        missing_docs = [r.document_type.name for r in mandatory_reqs if r.document_type_id not in uploaded_type_ids]
+        uploaded_mandatory = len(mandatory_reqs) - len(missing_docs)
+        progress_pct = int((uploaded_mandatory / len(mandatory_reqs)) * 100) if mandatory_reqs else 100
+        app_cards.append(
+            {
+                "app": app_item,
+                "uploaded_mandatory": uploaded_mandatory,
+                "total_mandatory": len(mandatory_reqs),
+                "progress_pct": progress_pct,
+                "missing_docs": missing_docs,
+            }
+        )
 
     total_docs = (
         UploadedDocument.query.join(Application)
@@ -61,15 +91,18 @@ def applicant_dashboard():
     )
     stats = {
         "total": len(applications),
+        "pending": sum(1 for a in applications if a.overall_validation_status == "PENDING"),
+        "needs_correction": sum(1 for a in applications if a.overall_validation_status in ("WARNING", "ERROR")),
         "ready": sum(1 for a in applications if a.overall_validation_status == "PASS"),
-        "needs_attention": sum(1 for a in applications if a.overall_validation_status in ("WARNING", "ERROR")),
         "uploaded_docs": total_docs,
     }
     return render_template(
         "applicant/dashboard.html",
         applications=applications,
+        app_cards=app_cards,
         requirements=requirements,
         notifications=notifications,
+        recent_activity=recent_activity,
         stats=stats,
     )
 
@@ -78,7 +111,7 @@ def applicant_dashboard():
 @login_required
 @admin_required
 def admin_dashboard():
-    """Admin dashboard displaying platform statistics, filterable applications, and recent audits."""
+    """Admin dashboard displaying platform KPIs, filterable applications, and recent activity."""
     status_filter = request.args.get("status", "").strip()
     search_q = request.args.get("q", "").strip()
 
@@ -97,13 +130,15 @@ def admin_dashboard():
 
     applications = app_query.order_by(Application.created_at.desc()).limit(25).all()
     stats = {
-        "total_users": User.query.count(),
+        "total_applicants": User.query.filter_by(role="applicant").count(),
         "total_applications": Application.query.count(),
-        "document_types": DocumentType.query.count(),
-        "requirements": DocumentRequirement.query.count(),
+        "pending_apps": Application.query.filter_by(overall_validation_status="PENDING").count(),
         "error_apps": Application.query.filter(
             Application.overall_validation_status.in_(["ERROR", "WARNING"])
         ).count(),
+        "passed_apps": Application.query.filter_by(overall_validation_status="PASS").count(),
+        "document_types": DocumentType.query.count(),
+        "requirements": DocumentRequirement.query.count(),
     }
     recent_audits = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(10).all()
     return render_template(

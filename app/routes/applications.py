@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 
 from flask import (
     Blueprint,
+    Response,
     abort,
     current_app,
     flash,
@@ -31,6 +32,7 @@ from app.models import (
     ValidationResult,
 )
 from app.services.ocr_service import process_document_ocr
+from app.services.report_service import build_validation_report_pdf
 from app.services.upload_service import (
     UploadValidationError,
     remove_stored_file,
@@ -188,7 +190,7 @@ def application_detail(app_id: int):
     """Display comprehensive details for a single application."""
     application = _get_authorized_application(app_id)
     requirements = (
-        DocumentRequirement.query.filter_by(scheme_name=application.scheme_name)
+        DocumentRequirement.query.filter_by(scheme_name=application.scheme_name, is_enabled=True)
         .order_by(DocumentRequirement.is_mandatory.desc(), DocumentRequirement.id.asc())
         .all()
     )
@@ -355,7 +357,7 @@ def upload_documents(app_id: int):
     """Secure multi-file document upload page for an application."""
     application = _get_authorized_application(app_id)
     requirements = (
-        DocumentRequirement.query.filter_by(scheme_name=application.scheme_name)
+        DocumentRequirement.query.filter_by(scheme_name=application.scheme_name, is_enabled=True)
         .order_by(DocumentRequirement.is_mandatory.desc(), DocumentRequirement.id.asc())
         .all()
     )
@@ -595,6 +597,67 @@ def delete_document(doc_id: int):
     return redirect(url_for("applications.upload_documents", app_id=application.id))
 
 
+@applications_bp.route("/documents/<int:doc_id>/replace", methods=["POST"])
+@login_required
+def replace_document(doc_id: int):
+    """Replace an uploaded document with a corrected file and re-run OCR extraction."""
+    doc = db.session.get(UploadedDocument, doc_id)
+    if not doc:
+        abort(404)
+    application = _get_authorized_application(doc.application_id)
+
+    replacement_file = request.files.get("replacement_file")
+    req = DocumentRequirement.query.filter_by(
+        scheme_name=application.scheme_name,
+        document_type_id=doc.document_type_id,
+        is_enabled=True,
+    ).first()
+    allowed_formats = req.allowed_formats if req else "pdf,jpg,jpeg,png"
+    max_size_mb = req.max_size_mb if req else 5
+
+    try:
+        meta = validate_and_store_upload(
+            replacement_file,
+            current_app.config["UPLOAD_FOLDER"],
+            application.id,
+            allowed_formats,
+            max_size_mb,
+        )
+    except UploadValidationError as exc:
+        flash(f"Could not replace '{doc.original_filename}': {exc}", "danger")
+        return redirect(url_for("applications.upload_documents", app_id=application.id))
+
+    old_filename = doc.original_filename
+    remove_stored_file(doc.file_path)
+    ExtractedField.query.filter_by(uploaded_document_id=doc.id).delete()
+
+    doc.original_filename = meta["original_filename"]
+    doc.stored_filename = meta["stored_filename"]
+    doc.file_path = meta["file_path"]
+    doc.mime_type = meta["mime_type"]
+    doc.file_extension = meta["file_extension"]
+    doc.file_size_bytes = meta["file_size_bytes"]
+    doc.sha256_hash = meta["sha256_hash"]
+    doc.ocr_status = "pending"
+    doc.ocr_raw_text = None
+    doc.uploaded_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.session.commit()
+
+    process_document_ocr(doc, tesseract_cmd=current_app.config.get("TESSERACT_CMD"))
+    log_audit_event(
+        action="DOCUMENT_REPLACED",
+        entity_type="uploaded_document",
+        entity_id=doc.id,
+        details={
+            "application_id": application.id,
+            "old_filename": old_filename,
+            "new_filename": doc.original_filename,
+        },
+    )
+    flash(f"Replaced '{old_filename}' with '{doc.original_filename}' and re-ran OCR.", "success")
+    return redirect(url_for("applications.upload_documents", app_id=application.id))
+
+
 @applications_bp.route("/applications/<int:app_id>/validate", methods=["POST"])
 @login_required
 def run_validation(app_id: int):
@@ -748,6 +811,28 @@ def download_report_json(app_id: int):
     response = jsonify(report)
     response.headers["Content-Disposition"] = f"attachment; filename={application.reference_code}_report.json"
     return response
+
+
+@applications_bp.route("/applications/<int:app_id>/report.pdf")
+@login_required
+def download_report_pdf(app_id: int):
+    """Download a formatted PDF pre-submission verification report."""
+    application = _get_authorized_application(app_id)
+    results = ValidationResult.query.filter_by(application_id=application.id).order_by(ValidationResult.id.asc()).all()
+    docs = UploadedDocument.query.filter_by(application_id=application.id).all()
+    pdf_bytes = build_validation_report_pdf(application, docs, results)
+
+    log_audit_event(
+        action="REPORT_DOWNLOADED",
+        entity_type="application",
+        entity_id=application.id,
+        details={"format": "pdf"},
+    )
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={application.reference_code}_report.pdf"},
+    )
 
 
 @applications_bp.route("/notifications/<int:notif_id>/read", methods=["POST"])

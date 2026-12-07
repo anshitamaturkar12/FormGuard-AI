@@ -5,10 +5,11 @@ from pathlib import Path
 
 import click
 from flask import Flask, jsonify, render_template, request
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
 from app.config import CONFIG_MAP
 from app.extensions import db, login_manager, migrate
+from app.utils.security import get_csrf_token, validate_csrf_on_request
 
 
 def create_app(config_name: str | None = None) -> Flask:
@@ -46,6 +47,9 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(applications_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(api_bp)
+
+    app.jinja_env.globals["csrf_token"] = get_csrf_token
+    app.before_request(validate_csrf_on_request)
 
     _register_error_handlers(app)
     _register_cli_commands(app)
@@ -88,6 +92,15 @@ def _register_cli_commands(app: Flask) -> None:
     def init_db_command():
         """Create all database tables defined in SQLAlchemy models."""
         db.create_all()
+        # Ensure new columns (like document_requirements.is_enabled) exist on upgraded local DBs
+        inspector = inspect(db.engine)
+        if "document_requirements" in inspector.get_table_names():
+            cols = {c["name"] for c in inspector.get_columns("document_requirements")}
+            if "is_enabled" not in cols:
+                db.session.execute(
+                    text("ALTER TABLE document_requirements ADD COLUMN is_enabled BOOLEAN NOT NULL DEFAULT 1")
+                )
+                db.session.commit()
         click.echo(f"Initialized database tables using dialect: {db.engine.dialect.name}")
 
     @app.cli.command("seed-db")

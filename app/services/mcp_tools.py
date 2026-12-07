@@ -57,7 +57,7 @@ def _get_authorized_app_for_actor(application_id: int, actor: User) -> Applicati
 
 def tool_get_requirements(scheme_name: str = "State Merit Scholarship 2026") -> dict:
     """Retrieve configured document checklist requirements for a scheme."""
-    query = DocumentRequirement.query
+    query = DocumentRequirement.query.filter_by(is_enabled=True)
     if scheme_name.strip():
         query = query.filter_by(scheme_name=scheme_name.strip())
     reqs = query.order_by(DocumentRequirement.is_mandatory.desc(), DocumentRequirement.id.asc()).all()

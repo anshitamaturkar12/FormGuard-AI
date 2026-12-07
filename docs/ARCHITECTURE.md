@@ -8,9 +8,10 @@
 flowchart TB
     subgraph Client["Presentation Layer (Bootstrap 5, HTML5, CSS3, JS)"]
         UI_Auth["Login & Registration"]
-        UI_App["Applicant Dashboard, Create Form, Upload, OCR Review"]
-        UI_Val["Validation Results, Correction Checklist, Printable Report"]
-        UI_Admin["Admin Dashboard, Checklist Config, Audit Logs"]
+        UI_App["Applicant Dashboard, Create Form, Upload + Preview, OCR Review"]
+        UI_Chat["Floating AI Chatbot Widget (Session History + Suggested Questions)"]
+        UI_Val["Validation Results, Correction Checklist, PDF & JSON Reports"]
+        UI_Admin["Admin Dashboard, Checklist Enable/Disable Config, Audit Logs"]
     end
 
     subgraph App["Flask Application Core (Python 3.13)"]

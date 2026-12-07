@@ -17,6 +17,7 @@ This log documents where AI engineering tools were used during development and i
 | **Phase 4 (Validation Engine)** | Helped structure deterministic rule checks, date sanity rules, and two-value evidence comparisons. | Verified that low-confidence (`<70%`) OCR triggers `WARNING` (manual review) and never auto-rejects applications. |
 | **Phase 5 (RAG, n8n, MCP, OpenClaw)** | Drafted TF-IDF RAG retrieval, n8n workflow JSON, `mcp` v2 `MCPServer` wrapper, and OpenClaw configuration. | Adapted `FastMCP` to `mcp` 2.x `MCPServer`, fixed non-HTTP `log_audit_event` context bug, and verified token + ownership checks. |
 | **Phase 6–7 (Testing, CI & Docs)** | Generated additional edge-case tests, GitHub Actions CI YAML, Dockerfile/compose, and documentation drafts. | Executed the full `pytest -v` suite after edits and verified every file path, endpoint, and limitation matches actual code. |
+| **Enhancement Phase (AI Chatbot, Dashboards, PDF Report & Security)** | Assisted in building the floating AI Chatbot UI (`chatbot.js`), application-specific RAG notes, `is_enabled` requirement toggle, PyMuPDF PDF report generator, document replacement endpoint, and session CSRF validator. | Reviewed all ownership checks, filtered TF-IDF stopwords to prevent false-positive unknown-question matches, verified zero academic branding on website pages, and ran all 28 automated tests. |
 
 ---
 

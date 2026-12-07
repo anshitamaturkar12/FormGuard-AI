@@ -8,7 +8,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify, request, session
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy import text
 
@@ -25,8 +25,12 @@ from app.models import (
 )
 from app.routes.auth import validate_registration_input
 from app.services.ocr_service import process_document_ocr
-from app.services.rag_service import answer_checklist_question
-from app.services.upload_service import UploadValidationError, validate_and_store_upload
+from app.services.rag_service import (
+    SUGGESTED_QUESTIONS,
+    answer_chatbot_query,
+    answer_checklist_question,
+)
+from app.services.upload_service import UploadValidationError, remove_stored_file, validate_and_store_upload
 from app.services.validation_service import (
     build_correction_checklist,
     execute_validation_and_integrations,
@@ -185,7 +189,7 @@ def api_me():
 def api_get_checklist():
     """Retrieve configured document checklist requirements (optionally filtered by scheme)."""
     scheme = request.args.get("scheme", "").strip()
-    query = DocumentRequirement.query
+    query = DocumentRequirement.query.filter_by(is_enabled=True)
     if scheme:
         query = query.filter_by(scheme_name=scheme)
     reqs = query.order_by(DocumentRequirement.scheme_name, DocumentRequirement.id).all()
@@ -786,3 +790,166 @@ def api_integrations_status():
         ),
         200,
     )
+
+
+@api_bp.route("/documents/<int:doc_id>/replace", methods=["POST"])
+@login_required
+def api_replace_document(doc_id: int):
+    """Replace an uploaded document via multipart/form-data and re-run OCR."""
+    doc = db.session.get(UploadedDocument, doc_id)
+    if not doc:
+        return jsonify({"error": "Document not found"}), 404
+    application, err = _api_authorized_app(doc.application_id)
+    if err:
+        return err
+
+    file_obj = request.files.get("file")
+    req = DocumentRequirement.query.filter_by(
+        scheme_name=application.scheme_name,
+        document_type_id=doc.document_type_id,
+        is_enabled=True,
+    ).first()
+    allowed_formats = req.allowed_formats if req else "pdf,jpg,jpeg,png"
+    max_size_mb = req.max_size_mb if req else 5
+
+    try:
+        meta = validate_and_store_upload(
+            file_obj,
+            current_app.config["UPLOAD_FOLDER"],
+            application.id,
+            allowed_formats,
+            max_size_mb,
+        )
+    except UploadValidationError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    remove_stored_file(doc.file_path)
+    ExtractedField.query.filter_by(uploaded_document_id=doc.id).delete()
+
+    doc.original_filename = meta["original_filename"]
+    doc.stored_filename = meta["stored_filename"]
+    doc.file_path = meta["file_path"]
+    doc.mime_type = meta["mime_type"]
+    doc.file_extension = meta["file_extension"]
+    doc.file_size_bytes = meta["file_size_bytes"]
+    doc.sha256_hash = meta["sha256_hash"]
+    doc.ocr_status = "pending"
+    doc.ocr_raw_text = None
+    doc.uploaded_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.session.commit()
+
+    ocr_summary = process_document_ocr(doc, tesseract_cmd=current_app.config.get("TESSERACT_CMD"))
+    log_audit_event(
+        action="API_DOCUMENT_REPLACED",
+        entity_type="uploaded_document",
+        entity_id=doc.id,
+        details={"application_id": application.id, "filename": doc.original_filename, "ocr": ocr_summary},
+    )
+    return jsonify({"message": "Document replaced", "document_id": doc.id, "ocr": ocr_summary}), 200
+
+
+@api_bp.route("/chatbot/history", methods=["GET"])
+def api_chatbot_history():
+    """Return session chat history, suggested questions, and user's applications for context."""
+    if not current_user.is_authenticated:
+        return jsonify({"error": "Authentication required"}), 401
+
+    if current_user.is_admin:
+        apps = Application.query.order_by(Application.updated_at.desc()).limit(20).all()
+    else:
+        apps = (
+            Application.query.filter_by(applicant_id=current_user.id)
+            .order_by(Application.updated_at.desc())
+            .all()
+        )
+    history = session.get("chatbot_history", [])
+    return (
+        jsonify(
+            {
+                "history": history,
+                "suggested_questions": SUGGESTED_QUESTIONS,
+                "applications": [
+                    {
+                        "id": a.id,
+                        "reference_code": a.reference_code,
+                        "scheme_name": a.scheme_name,
+                        "overall_validation_status": a.overall_validation_status,
+                    }
+                    for a in apps
+                ],
+            }
+        ),
+        200,
+    )
+
+
+@api_bp.route("/chatbot/message", methods=["POST"])
+def api_chatbot_message():
+    """Process a chatbot message using grounded RAG + application validation context."""
+    if not current_user.is_authenticated:
+        return jsonify({"error": "Authentication required"}), 401
+
+    payload = request.get_json(silent=True) or {}
+    raw_message = str(payload.get("message", "")).strip()
+    if not raw_message:
+        return jsonify({"error": "Message cannot be empty."}), 400
+    if len(raw_message) > 1000:
+        return jsonify({"error": "Message exceeds maximum length of 1000 characters."}), 400
+
+    app_id_raw = payload.get("application_id")
+    application_id: int | None = None
+    if app_id_raw not in (None, ""):
+        try:
+            application_id = int(app_id_raw)
+        except (TypeError, ValueError):
+            return jsonify({"error": "Invalid application_id"}), 400
+
+    scheme_name = str(payload.get("scheme_name", "")).strip() or None
+
+    try:
+        result = answer_chatbot_query(
+            message=raw_message,
+            user=current_user,
+            application_id=application_id,
+            scheme_name=scheme_name,
+            ai_provider=current_app.config.get("AI_PROVIDER", "fallback"),
+            ai_api_key=current_app.config.get("AI_API_KEY", ""),
+            ai_model=current_app.config.get("AI_MODEL", ""),
+        )
+    except LookupError as exc:
+        return jsonify({"error": str(exc)}), 404
+    except PermissionError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+    history = list(session.get("chatbot_history", []))
+    now_iso = datetime.now(timezone.utc).isoformat()
+    history.append({"role": "user", "text": raw_message, "timestamp": now_iso})
+    history.append(
+        {
+            "role": "assistant",
+            "text": result["reply"],
+            "citations": [c["source_id"] for c in result["citations"]],
+            "found": result["found"],
+            "mode": result["mode"],
+            "timestamp": now_iso,
+        }
+    )
+    session["chatbot_history"] = history[-30:]
+
+    log_audit_event(
+        action="CHATBOT_QUERIED",
+        entity_type="chatbot",
+        entity_id=result["application_context"]["id"] if result["application_context"] else "general",
+        details={"found": result["found"], "citations": [c["source_id"] for c in result["citations"]]},
+    )
+
+    return jsonify({**result, "history": session["chatbot_history"]}), 200
+
+
+@api_bp.route("/chatbot/clear", methods=["POST"])
+def api_chatbot_clear():
+    """Clear current session's chatbot conversation history."""
+    if not current_user.is_authenticated:
+        return jsonify({"error": "Authentication required"}), 401
+    session["chatbot_history"] = []
+    return jsonify({"message": "Chat history cleared"}), 200

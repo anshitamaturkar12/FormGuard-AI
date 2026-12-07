@@ -11,7 +11,10 @@
         <a href="{{ url_for('applications.upload_documents', app_id=application.id) }}" class="btn btn-outline-primary btn-sm">Upload Documents</a>
         <a href="{{ url_for('applications.edit_application', app_id=application.id) }}" class="btn btn-outline-secondary btn-sm">Edit Form</a>
         <a href="{{ url_for('applications.validation_results', app_id=application.id) }}" class="btn btn-outline-dark btn-sm">Full Results</a>
-        <a href="{{ url_for('applications.view_report', app_id=application.id) }}" class="btn btn-outline-primary btn-sm">Report</a>
+        <a href="{{ url_for('applications.download_report_pdf', app_id=application.id) }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-file-pdf me-1"></i>PDF Report
+        </a>
+        <a href="{{ url_for('applications.download_report_json', app_id=application.id) }}" class="btn btn-outline-secondary btn-sm">JSON</a>
     </div>
 </div>
 
@@ -28,7 +31,12 @@
     </div>
 {% elif action_items %}
     <div class="card card-fg p-4 mb-4">
-        <h5 class="fw-bold text-danger mb-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>Items Requiring Action or Manual Review ({{ action_items|length }})</h5>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold text-danger mb-0"><i class="bi bi-exclamation-triangle-fill me-2"></i>Items Requiring Action or Manual Review ({{ action_items|length }})</h5>
+            <form method="POST" action="{{ url_for('applications.run_validation', app_id=application.id) }}" data-loading="true" data-loading-text="Re-checking...">
+                <button type="submit" class="btn btn-sm btn-outline-primary">Re-Validate After Fixes</button>
+            </form>
+        </div>
         <div class="list-group">
             {% for item in action_items %}
             <div class="list-group-item py-3">
@@ -38,10 +46,13 @@
                             <span class="badge status-badge-{{ item.severity }}">{{ item.severity }}</span>
                             <strong>{{ item.message }}</strong>
                         </div>
-                        <p class="small text-muted mb-2">{{ item.guidance }}</p>
+                        <div class="small text-muted mb-1">
+                            <strong>Category:</strong> {{ item.category }} |
+                            <strong>Recommended Correction:</strong> {{ item.guidance }}
+                        </div>
                         <div class="small bg-light border rounded p-2 d-inline-block">
                             <strong>Expected:</strong> {{ item.expected_value or '—' }} &nbsp;|&nbsp;
-                            <strong>Observed:</strong> {{ item.actual_value or '—' }}
+                            <strong>Detected:</strong> {{ item.actual_value or '—' }}
                         </div>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
@@ -64,18 +75,19 @@
 {% else %}
     <div class="card card-fg p-5 text-center mb-4">
         <i class="bi bi-patch-check-fill fs-1 text-success d-block mb-2"></i>
-        <h4 class="fw-bold text-success">PASS — No Errors or Warnings Found!</h4>
-        <p class="text-muted mb-3">All mandatory documents and cross-document checks passed. You may download or print your verification report.</p>
+        <h4 class="fw-bold text-success">Passed — No Errors or Warnings Found!</h4>
+        <p class="text-muted mb-3">All mandatory documents and cross-document checks passed. You may download your verification report.</p>
         <div class="d-flex justify-content-center gap-2">
-            <a href="{{ url_for('applications.view_report', app_id=application.id) }}" class="btn btn-success">View Printable Report</a>
-            <a href="{{ url_for('applications.download_report_json', app_id=application.id) }}" class="btn btn-outline-success">Download JSON Report</a>
+            <a href="{{ url_for('applications.download_report_pdf', app_id=application.id) }}" class="btn btn-success">Download PDF Report</a>
+            <a href="{{ url_for('applications.view_report', app_id=application.id) }}" class="btn btn-outline-success">Printable View</a>
+            <a href="{{ url_for('applications.download_report_json', app_id=application.id) }}" class="btn btn-outline-secondary">Download JSON</a>
         </div>
     </div>
 {% endif %}
 
 {% if passed_items %}
 <div class="card card-fg p-4">
-    <h6 class="fw-bold text-success mb-3"><i class="bi bi-check-circle-fill me-2"></i>Completed Checks ({{ passed_items|length }})</h6>
+    <h6 class="fw-bold text-success mb-3"><i class="bi bi-check-circle-fill me-2"></i>Passed Checks ({{ passed_items|length }})</h6>
     <ul class="list-group list-group-flush">
         {% for item in passed_items %}
         <li class="list-group-item px-0 d-flex justify-content-between align-items-center">

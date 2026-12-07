@@ -67,7 +67,7 @@ body {
     font-size: 0.9rem;
 }
 
-/* Validation Status Pills */
+/* Validation Status Pills (Green=Passed, Yellow=Warning, Red=Error, Grey=Pending) */
 .status-badge-PASS {
     background-color: #d1fae5;
     color: #065f46;
@@ -105,6 +105,122 @@ body {
     border-radius: 0.75rem;
     padding: 1rem;
     background-color: #fbfdff;
+}
+
+.preview-thumb {
+    max-height: 150px;
+    max-width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid var(--fg-border);
+}
+
+/* Floating AI Chatbot Widget */
+.fg-chatbot-toggle {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--fg-navy), var(--fg-blue));
+    color: #ffffff;
+    border: none;
+    box-shadow: 0 8px 24px rgba(11, 37, 69, 0.35);
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fg-chatbot-toggle:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(11, 37, 69, 0.45);
+    color: #ffffff;
+}
+
+.fg-chatbot-window {
+    position: fixed;
+    bottom: 96px;
+    right: 24px;
+    width: 390px;
+    max-width: calc(100vw - 32px);
+    height: 540px;
+    max-height: calc(100vh - 120px);
+    background-color: #ffffff;
+    border: 1px solid var(--fg-border);
+    border-radius: 1rem;
+    box-shadow: 0 16px 40px rgba(11, 37, 69, 0.25);
+    z-index: 1055;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.fg-chatbot-header {
+    background: linear-gradient(90deg, var(--fg-navy), var(--fg-blue-dark));
+    color: #ffffff;
+    padding: 0.85rem 1rem;
+}
+
+.fg-chatbot-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.9rem;
+    background-color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+
+.fg-msg-user {
+    align-self: flex-end;
+    max-width: 82%;
+    background-color: var(--fg-blue);
+    color: #ffffff;
+    padding: 0.55rem 0.85rem;
+    border-radius: 0.9rem 0.9rem 0.2rem 0.9rem;
+    font-size: 0.88rem;
+    white-space: pre-wrap;
+}
+
+.fg-msg-assistant {
+    align-self: flex-start;
+    max-width: 90%;
+    background-color: #ffffff;
+    color: var(--fg-text);
+    border: 1px solid var(--fg-border);
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.9rem 0.9rem 0.9rem 0.2rem;
+    font-size: 0.88rem;
+    white-space: pre-wrap;
+}
+
+.fg-chatbot-suggestions {
+    padding: 0.5rem 0.75rem;
+    background-color: #ffffff;
+    border-top: 1px solid var(--fg-border);
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    overflow-x: auto;
+}
+
+.fg-suggestion-chip {
+    white-space: nowrap;
+    font-size: 0.75rem;
+    border-radius: 999px;
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--fg-blue);
+    color: var(--fg-blue-dark);
+    background-color: var(--fg-blue-light);
+    cursor: pointer;
+}
+
+.fg-suggestion-chip:hover {
+    background-color: var(--fg-blue);
+    color: #ffffff;
 }
 
 .footer-fg {

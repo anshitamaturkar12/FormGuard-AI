@@ -8,20 +8,28 @@
     "keywords": ["authenticity", "genuine", "legal", "scope", "disclaimer", "verify"]
   },
   {
+    "rule_id": "RULE-WORKFLOW-01",
+    "title": "How to Complete Your Application Step by Step",
+    "scheme": "All Schemes",
+    "category": "Application Workflow",
+    "content": "To complete your application in FormGuard AI: (1) Create an application with your accurate name, date of birth, declared income, and certificate date; (2) Upload all mandatory supporting documents (Application Form, Income Certificate, Marksheet, and Passport Photograph) in PDF, JPG, or PNG format; (3) Review any low-confidence OCR fields and correct typos manually; (4) Click Run Pre-Submission Check and resolve every item on your Correction Checklist until the status is PASS; (5) Download your verification report.",
+    "keywords": ["complete", "how do i", "steps", "submit", "workflow", "checklist", "fix application errors"]
+  },
+  {
     "rule_id": "RULE-DOC-FORM-01",
     "title": "Application Form Format and Required Fields",
     "scheme": "State Merit Scholarship 2026",
     "category": "Application Form",
     "content": "The Application Form must be uploaded as a readable PDF (maximum 5 MB). It must show the applicant's full legal name and application date matching the online entry.",
-    "keywords": ["application form", "pdf", "applicant_name", "application_date", "format"]
+    "keywords": ["application form", "pdf", "applicant_name", "application_date", "format", "required"]
   },
   {
     "rule_id": "RULE-DOC-INC-01",
     "title": "Income Certificate Requirements and Date Consistency",
     "scheme": "State Merit Scholarship 2026",
     "category": "Income Certificate",
-    "content": "An Income Certificate issued by a competent revenue authority is mandatory. Allowed formats are PDF, JPG, JPEG, or PNG up to 5 MB. It must display the applicant name, certificate number, issue date, and annual family income. If the certificate issue date entered on the form differs from the OCR-extracted date, FormGuard AI flags DATE_MISMATCH for manual review.",
-    "keywords": ["income certificate", "issue_date", "certificate_number", "annual_income", "date_mismatch"]
+    "content": "An Income Certificate issued by a competent revenue authority is mandatory. Allowed formats are PDF, JPG, JPEG, or PNG up to 5 MB. It must display the applicant name, certificate number, issue date, and annual family income. If the certificate issue date entered on the form differs from the OCR-extracted date, FormGuard AI flags DATE_MISMATCH as a warning for manual review.",
+    "keywords": ["income certificate", "issue_date", "certificate_number", "annual_income", "date_mismatch", "warning"]
   },
   {
     "rule_id": "RULE-DOC-MARK-01",
@@ -53,7 +61,7 @@
     "scheme": "All Schemes",
     "category": "Date Consistency",
     "content": "Certificate issue dates cannot precede the applicant's date of birth and should not be in the future. When an OCR-extracted certificate issue date differs from the form entry, FormGuard AI flags WARNING so the applicant can inspect both dates and fix any typo before submission.",
-    "keywords": ["date", "dob", "birth", "future", "date_mismatch", "certificate date"]
+    "keywords": ["date", "dob", "birth", "future", "date_mismatch", "certificate date", "warning"]
   },
   {
     "rule_id": "RULE-OCR-01",
@@ -64,11 +72,19 @@
     "keywords": ["ocr", "confidence", "uncertain", "manual review", "unreadable", "warning"]
   },
   {
+    "rule_id": "RULE-OCR-02",
+    "title": "What OCR Means in FormGuard AI",
+    "scheme": "All Schemes",
+    "category": "OCR Guidance",
+    "content": "OCR stands for Optical Character Recognition. FormGuard AI uses PyMuPDF to extract text from digital PDFs and Pillow plus Tesseract OCR to read text from scanned images (JPG, PNG, or scanned PDFs). It extracts fields like applicant name, certificate number, issue date, and annual income along with a confidence percentage so you can review and correct any misread characters manually.",
+    "keywords": ["what does ocr mean", "optical character recognition", "ocr", "pymupdf", "tesseract", "scanned"]
+  },
+  {
     "rule_id": "RULE-FAQ-01",
     "title": "FAQ: Why was my uploaded file rejected before OCR?",
     "scheme": "All Schemes",
     "category": "FAQ",
-    "content": "FormGuard AI inspects magic-byte signatures inside every uploaded file (PDF, JPEG, PNG) and enforces the admin-configured maximum file size. Renaming a text or Word file to .pdf will be rejected to protect upload security.",
-    "keywords": ["rejected", "magic", "mime", "spoofed", "invalid format", "upload failed", "size"]
+    "content": "FormGuard AI inspects magic-byte signatures inside every uploaded file (PDF, JPEG, PNG), verifies allowed extensions per document type, checks for empty 0-byte files, and enforces the maximum file size limit (such as 2 MB for photographs and 5 MB for PDFs). Renaming a text or Word file to .pdf is rejected automatically to protect upload security.",
+    "keywords": ["rejected", "magic", "mime", "spoofed", "invalid format", "upload failed", "size", "why was my document rejected"]
   }
 ]

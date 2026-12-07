@@ -90,7 +90,7 @@ def run_application_validation(application: Application, triggered_by_user_id: i
     results: list[ValidationResult] = []
     today = date.today()
     requirements = (
-        DocumentRequirement.query.filter_by(scheme_name=application.scheme_name)
+        DocumentRequirement.query.filter_by(scheme_name=application.scheme_name, is_enabled=True)
         .order_by(DocumentRequirement.is_mandatory.desc(), DocumentRequirement.id.asc())
         .all()
     )

@@ -189,6 +189,7 @@ class DocumentRequirement(db.Model):
         index=True,
     )
     is_mandatory = db.Column(db.Boolean, nullable=False, default=True)
+    is_enabled = db.Column(db.Boolean, nullable=False, default=True, index=True)
     allowed_formats = db.Column(db.String(100), nullable=False, default="pdf,jpg,jpeg,png")
     max_size_mb = db.Column(db.Integer, nullable=False, default=5)
     required_fields_json = db.Column(db.Text, nullable=False, default="[]")
